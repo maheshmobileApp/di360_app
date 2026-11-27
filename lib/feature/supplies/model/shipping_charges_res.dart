@@ -44,8 +44,8 @@ class FreightRanges {
   String? id;
   String? shippingRule;
   dynamic? shippingCost;
-  Null? minOrderValue;
-  int? minNoProducts;
+  dynamic? minOrderValue;
+  dynamic? minNoProducts;
   String? stdEstDelivery;
   bool? expressPostEnabled;
   int? expressPostCost;

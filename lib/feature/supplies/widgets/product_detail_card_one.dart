@@ -189,7 +189,13 @@ _priceInfoCard(Supplies? suppliesDetails) {
           Row(
             children: [
               Text(
-                "\$ ${suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice ?? 'N/A'}",
+                "\$ ${suppliesDetails?.priceType == "exclusive"
+                      ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice
+                              ?.toStringAsFixed(2) ??
+                          ""
+                      : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice
+                              ?.toStringAsFixed(2) ??
+                          ""}",
                 style: TextStyles.semiBold(
                     fontSize: 20, color: AppColors.primaryColor),
               ),

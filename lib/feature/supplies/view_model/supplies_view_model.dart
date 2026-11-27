@@ -308,6 +308,8 @@ class SuppliesViewModel extends ChangeNotifier {
       isLoadingMore = false;
     }
 
+    await getFavouriteKeys();
+
     notifyListeners();
   }
 
