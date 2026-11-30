@@ -10,7 +10,6 @@ class ProductCartCard extends StatelessWidget {
   final bool isSelected;
   final String productId;
   final String productName;
-  final String price;
   final int quantity;
   final String? imageUrl;
 
@@ -27,7 +26,6 @@ class ProductCartCard extends StatelessWidget {
     required this.isSelected,
     required this.productId,
     required this.productName,
-    required this.price,
     required this.quantity,
     this.imageUrl,
     this.onChecked,
@@ -40,7 +38,24 @@ class ProductCartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = (double.tryParse(price) ?? 0) * quantity;
+    final suppliesDetails = item.supply;
+    final variant = item.supplyVariant;
+    final priceType = suppliesDetails?.priceType ?? "";
+    final price = priceType == "exclusive"
+        ? variant?.calaculatedPrice
+        : variant?.sellingPrice;
+   
+    final totalQty = item.quantity ?? 0;
+    
+    final discount = suppliesDetails?.supplyPromotionItems?.firstOrNull
+            ?.supplyPromotion?.config?.tiers?.firstOrNull?.d ??
+        0;
+    final offerQuantity = suppliesDetails?.supplyPromotionItems?.firstOrNull
+            ?.supplyPromotion?.config?.tiers?.firstOrNull?.q ??
+        0;
+    final offerEligiable = totalQty >= offerQuantity;
+    final double offerPrice = price * (1 - discount / 100);
+    final total = offerEligiable ? (offerPrice * totalQty) :  (price  * totalQty) ;
 
     return Card(
       elevation: 2,
@@ -104,51 +119,59 @@ class ProductCartCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        "Product ID: $productId",
+                        "Product ID :  ${productId != "" ? productId : "n/A"}",
                         style: TextStyles.medium2(
                           color: Colors.grey.shade700,
                         ),
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        "Price: AUD $price",
-                        style: TextStyles.bold2(
+                        "Price : \$ ${offerEligiable ? offerPrice.toStringAsFixed(2): price.toStringAsFixed(2)}",
+                        style: TextStyles.medium2(
                           color: Colors.green,
+                        ),
+                      ),
+                      if (offerEligiable)
+                      Text(
+                        "\$ ${price.toStringAsFixed(2)}",
+                        style: TextStyles.regular1(
+                          color: AppColors.primaryColor,
+                          decoration: TextDecoration.lineThrough,
                         ),
                       ),
                     ],
                   ),
                 ),
                 if (menuOptions)
-                PopupMenuButton<String>(
-                  color: AppColors.whiteColor,
-                  onSelected: onMenuSelected,
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: "wishlist",
-                      child: Row(
-                        children: [
-                          Icon(Icons.favorite_border),
-                          SizedBox(width: 10),
-                          Text("Move to Wishlist"),
-                        ],
+                  PopupMenuButton<String>(
+                    color: AppColors.whiteColor,
+                    onSelected: onMenuSelected,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: "wishlist",
+                        child: Row(
+                          children: [
+                            Icon(Icons.favorite_border),
+                            SizedBox(width: 10),
+                            Text("Move to Wishlist"),
+                          ],
+                        ),
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: "delete",
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.delete_outline,
-                            color: Colors.red,
-                          ),
-                          SizedBox(width: 10),
-                          Text("Delete"),
-                        ],
+                      PopupMenuItem(
+                        value: "delete",
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete_outline,
+                              color: Colors.red,
+                            ),
+                            SizedBox(width: 10),
+                            Text("Delete"),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
 
@@ -181,7 +204,7 @@ class ProductCartCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      "AUD ${total.toStringAsFixed(2)}",
+                      "\$ ${total.toStringAsFixed(2)}",
                       style: TextStyles.bold3(
                         color: AppColors.primaryColor,
                       ),

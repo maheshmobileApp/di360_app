@@ -1,3 +1,5 @@
+import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
+
 class GetSupplyCarts {
   SupplyCartData? data;
 
@@ -48,6 +50,8 @@ class SupplyCarts {
   String? supplyId;
   Supply? supply;
   String? supplyVariantId;
+  String? supplyPromotionId;
+  List<Null>? supplyCartFreeItems;
   SupplyVariant? supplyVariant;
   String? supplyDealId;
   int? freeQuantity;
@@ -61,6 +65,8 @@ class SupplyCarts {
       this.supplyId,
       this.supply,
       this.supplyVariantId,
+      this.supplyPromotionId,
+      this.supplyCartFreeItems,
       this.supplyVariant,
       this.supplyDealId,
       this.freeQuantity,
@@ -75,6 +81,13 @@ class SupplyCarts {
     supply =
         json['supply'] != null ? new Supply.fromJson(json['supply']) : null;
     supplyVariantId = json['supply_variant_id'];
+    supplyPromotionId = json['supply_promotion_id'];
+    /*if (json['supply_cart_free_items'] != null) {
+      supplyCartFreeItems = <Null>[];
+      json['supply_cart_free_items'].forEach((v) {
+        supplyCartFreeItems!.add(new Null.fromJson(v));
+      });
+    }*/
     supplyVariant = json['supply_variant'] != null
         ? new SupplyVariant.fromJson(json['supply_variant'])
         : null;
@@ -94,6 +107,11 @@ class SupplyCarts {
       data['supply'] = this.supply?.toJson();
     }
     data['supply_variant_id'] = this.supplyVariantId;
+    data['supply_promotion_id'] = this.supplyPromotionId;
+   /* if (this.supplyCartFreeItems != null) {
+      data['supply_cart_free_items'] =
+          this.supplyCartFreeItems!.map((v) => v.toJson()).toList();
+    }*/
     if (this.supplyVariant != null) {
       data['supply_variant'] = this.supplyVariant?.toJson();
     }
@@ -112,6 +130,8 @@ class Supply {
   String? priceType;
   DentalSupplier? dentalSupplier;
   List<Image>? jSupplyDealsSupplies;
+  List<SupplyVariants>? supplyVariants;
+  List<SupplyPromotionItems>? supplyPromotionItems;
   String? sTypename;
 
   Supply(
@@ -122,6 +142,8 @@ class Supply {
       this.dentalSupplier,
       this.priceType,
       this.jSupplyDealsSupplies,
+      this.supplyVariants,
+      this.supplyPromotionItems,
       this.sTypename});
 
   Supply.fromJson(Map<String, dynamic> json) {
@@ -144,6 +166,19 @@ class Supply {
         jSupplyDealsSupplies.add(new Null.fromJson(v));
       });*/
     }
+    if (json['supply_variants'] != null) {
+      supplyVariants = <SupplyVariants>[];
+      json['supply_variants'].forEach((v) {
+        supplyVariants!.add(new SupplyVariants.fromJson(v));
+      });
+    }
+    if (json['supply_promotion_items'] != null) {
+      supplyPromotionItems = <SupplyPromotionItems>[];
+      json['supply_promotion_items'].forEach((v) {
+        supplyPromotionItems!.add(new SupplyPromotionItems.fromJson(v));
+      });
+    }
+
     sTypename = json['__typename'];
   }
 
@@ -163,7 +198,170 @@ class Supply {
       data['j_supply_deals_supplies'] =
           this.jSupplyDealsSupplies?.map((v) => v.toJson()).toList();
     }
+    if (this.supplyVariants != null) {
+      data['supply_variants'] =
+          this.supplyVariants!.map((v) => v.toJson()).toList();
+    }
+    if (this.supplyPromotionItems != null) {
+      data['supply_promotion_items'] =
+          this.supplyPromotionItems!.map((v) => v.toJson()).toList();
+    }
+
     data['__typename'] = this.sTypename;
+    return data;
+  }
+}
+
+class SupplyPromotionItems {
+  String? itemRole;
+  String? supplyId;
+  String? promotionId;
+  SupplyPromotion? supplyPromotion;
+  String? sTypename;
+
+  SupplyPromotionItems(
+      {this.itemRole,
+      this.supplyId,
+      this.promotionId,
+      this.supplyPromotion,
+      this.sTypename});
+
+  SupplyPromotionItems.fromJson(Map<String, dynamic> json) {
+    itemRole = json['item_role'];
+    supplyId = json['supply_id'];
+    promotionId = json['promotion_id'];
+    supplyPromotion = json['supply_promotion'] != null
+        ? new SupplyPromotion.fromJson(json['supply_promotion'])
+        : null;
+    sTypename = json['__typename'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['item_role'] = this.itemRole;
+    data['supply_id'] = this.supplyId;
+    data['promotion_id'] = this.promotionId;
+    if (this.supplyPromotion != null) {
+      data['supply_promotion'] = this.supplyPromotion!.toJson();
+    }
+    data['__typename'] = this.sTypename;
+    return data;
+  }
+}
+
+class SupplyPromotion {
+  String? id;
+  String? type;
+  bool? isActive;
+  bool? stackable;
+  Config? config;
+  bool? appliesToAllProducts;
+  Null? categoryId;
+  Null? brandId;
+  String? startDate;
+  String? endDate;
+  int? usedCount;
+  String? sTypename;
+
+  SupplyPromotion(
+      {this.id,
+      this.type,
+      this.isActive,
+      this.stackable,
+      this.config,
+      this.appliesToAllProducts,
+      this.categoryId,
+      this.brandId,
+      this.startDate,
+      this.endDate,
+      this.usedCount,
+      this.sTypename});
+
+  SupplyPromotion.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    type = json['type'];
+    isActive = json['is_active'];
+    stackable = json['stackable'];
+    config =
+        json['config'] != null ? new Config.fromJson(json['config']) : null;
+    appliesToAllProducts = json['applies_to_all_products'];
+    categoryId = json['category_id'];
+    brandId = json['brand_id'];
+    startDate = json['start_date'];
+    endDate = json['end_date'];
+    usedCount = json['used_count'];
+    
+    sTypename = json['__typename'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['id'] = this.id;
+    data['type'] = this.type;
+    data['is_active'] = this.isActive;
+    data['stackable'] = this.stackable;
+    if (this.config != null) {
+      data['config'] = this.config!.toJson();
+    }
+    data['applies_to_all_products'] = this.appliesToAllProducts;
+    data['category_id'] = this.categoryId;
+    data['brand_id'] = this.brandId;
+    data['start_date'] = this.startDate;
+    data['end_date'] = this.endDate;
+    data['used_count'] = this.usedCount;
+   /* if (this.supplyPromotionItems != null) {
+      data['supply_promotion_items'] =
+          this.supplyPromotionItems!.map((v) => v.toJson()).toList();
+    }*/
+    data['__typename'] = this.sTypename;
+    return data;
+  }
+}
+
+class Config {
+  String? scope;
+  List<Tiers>? tiers;
+  List<String>? appliesVariantIds;
+
+  Config({this.scope, this.tiers, this.appliesVariantIds});
+
+  Config.fromJson(Map<String, dynamic> json) {
+    scope = json['scope'];
+    if (json['tiers'] != null) {
+      tiers = <Tiers>[];
+      json['tiers'].forEach((v) {
+        tiers!.add(new Tiers.fromJson(v));
+      });
+    }
+    appliesVariantIds = json['applies_variant_ids'].cast<String>();
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['scope'] = this.scope;
+    if (this.tiers != null) {
+      data['tiers'] = this.tiers!.map((v) => v.toJson()).toList();
+    }
+    data['applies_variant_ids'] = this.appliesVariantIds;
+    return data;
+  }
+}
+
+class Tiers {
+  int? d;
+  int? q;
+
+  Tiers({this.d, this.q});
+
+  Tiers.fromJson(Map<String, dynamic> json) {
+    d = json['d'];
+    q = json['q'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['d'] = this.d;
+    data['q'] = this.q;
     return data;
   }
 }

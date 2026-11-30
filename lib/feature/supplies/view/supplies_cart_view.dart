@@ -8,6 +8,7 @@ import 'package:di360_flutter/feature/supplies/widgets/cart_summary_card.dart';
 import 'package:di360_flutter/feature/supplies/widgets/product_cart_card.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
+import 'package:di360_flutter/utils/loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -146,6 +147,7 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                     height: 40,
                                     title: "Proceed",
                                     onPressed: () async {
+                                      Loaders.circularShowLoader(context);
                                       if (vm.isSupplierSelected(supplier.key)) {
                                         final supplierId =
                                             vm.resolveSupplierIdForGroup(
@@ -173,12 +175,19 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                                 ""
                                             : "");
                                         await vm.getShippingCharges(context);
-                                        navigationService.navigateToWithParams(
-                                            RouteList.orderRequestReviewView,
-                                            params: {
-                                              "selected_products":
-                                                  vm.selectedProducts
-                                            });
+                                        await vm.checkoutPreview(
+                                            context, supplierId, "STANDARD");
+                                        Loaders.circularHideLoader(context);
+                                        if (vm.checkoutResponse?.supplierId !=
+                                            null)
+                                          navigationService
+                                              .navigateToWithParams(
+                                                  RouteList
+                                                      .orderRequestReviewView,
+                                                  params: {
+                                                "selected_products":
+                                                    vm.selectedProducts
+                                              });
                                       }
                                     },
                                   ),
@@ -195,17 +204,11 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                 item: item,
                                 isSelected: vm.isProductSelected(item.id!),
                                 imageUrl: item.supply?.image?.isNotEmpty == true
-                                    ? item.supply!.image!.first.url ?? ""
+                                    ? item.supply?.image?.first.url ?? ""
                                     : "",
                                 productId: item.supplyVariant?.skuCode ?? "",
                                 productName: item.supply?.name ?? "",
-                                price: item.supply?.priceType == "inclusive"
-                                    ? item.supplyVariant?.sellingPrice
-                                            ?.toString() ??
-                                        ""
-                                    : item.supplyVariant?.calaculatedPrice
-                                            ?.toString() ??
-                                        "",
+                               
                                 quantity: item.quantity ?? 0,
                                 onChecked: (value) {
                                   vm.toggleProduct(
@@ -232,8 +235,14 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                       context, item.id ?? "");
                                 },
                                 onIncrease: () async {
-                                  await vm.increaseQuantityById(
-                                      context, item.id ?? "", 1);
+                                  if ((item?.supplyVariant?.availableStock ??
+                                          0) !=
+                                      (item.quantity ?? 0)) {
+                                    await vm.increaseQuantityById(
+                                        context, item.id ?? "", 1);
+                                  } else {
+                                    scaffoldMessenger("No stock available");
+                                  }
                                 },
                               ),
                             ),
@@ -250,7 +259,7 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                     ),
                                     SizedBox(width: 4),
                                     Text(
-                                      "Selected Total: AUD ${(vm.selectedProductsTotalPrice).toStringAsFixed(2)}",
+                                      "Selected Total: \$ ${(vm.selectedProductsTotalPrice).toStringAsFixed(2)}",
                                       style: TextStyles.medium2(),
                                     ),
                                   ],

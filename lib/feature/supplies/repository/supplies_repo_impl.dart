@@ -1,7 +1,10 @@
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
+import 'package:di360_flutter/configuration/app_config.dart';
+import 'package:di360_flutter/core/api_constants.dart';
 import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/favourites/queries/delete_favourite_query.dart';
+import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
@@ -154,7 +157,9 @@ class SuppliesRepoImpl extends SuppliesRepository {
 
   @override
   Future<dynamic> addOrder(variables) async {
-    final res = await http.mutation(addOrderQuery, variables);
+    final url = '${AppConfig.serverBaseUrl}${ApiConst.addorder}';
+
+    final res = await http.post(url, variables, showLoading: true);
     return res;
   }
 
@@ -165,7 +170,8 @@ class SuppliesRepoImpl extends SuppliesRepository {
   }
 
   @override
-  Future<SupplierAccountPracticeData> addSupplierAccount(dynamic variables) async {
+  Future<SupplierAccountPracticeData> addSupplierAccount(
+      dynamic variables) async {
     final res = await http.mutation(addSupplierAccountQuery, variables);
     return SupplierAccountPracticeData.fromJson(res);
   }
@@ -192,5 +198,12 @@ class SuppliesRepoImpl extends SuppliesRepository {
   Future<DentalSuppliersData> getDentalSuppliers(variables) async {
     final res = await http.query(getDentalSuppliersQuery);
     return DentalSuppliersData.fromJson(res);
+  }
+
+  @override
+  Future<CheckoutResponse> checkoutPreview(variables) async {
+    final url = '${AppConfig.serverBaseUrl}${ApiConst.checkOutPreview}';
+    final res = await http.post(url, variables, showLoading: true);
+    return CheckoutResponse.fromJson(res);
   }
 }

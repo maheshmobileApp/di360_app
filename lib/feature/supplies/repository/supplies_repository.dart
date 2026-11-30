@@ -1,3 +1,4 @@
+import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_practice_addresses_res.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
@@ -33,4 +34,5 @@ abstract class SuppliesRepository {
   Future<SupplyBrandsData> getSupplyBrands(dynamic variables);
   Future<SupplyCategoriesData> getSupplyCategories(dynamic variables);
   Future<DentalSuppliersData> getDentalSuppliers(dynamic variables);
+  Future<CheckoutResponse> checkoutPreview(dynamic variables);
 }

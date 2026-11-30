@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
@@ -19,6 +20,16 @@ class ProductDetailCardOne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
+    final supplyPromotion = suppliesDetails?.supplyPromotionItems
+        ?.firstWhere(
+          (item) =>
+              item.supplyPromotion?.config?.appliesVariantIds
+                      ?.contains(suppliesDetails?.id ?? "") ==
+                  true &&
+              item.supplyPromotion?.isActive == true,
+          orElse: () => SupplyPromotionItems(),
+        )
+        .supplyPromotion;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
       child: Container(
@@ -45,6 +56,9 @@ class ProductDetailCardOne extends StatelessWidget {
                       style: TextStyles.clashSemiBold(fontSize: 18)),
                   _infoDetailColumn(suppliesDetails),
                   _priceInfoCard(suppliesDetails),
+                  if (supplyPromotion?.id != "")
+                  _offerDetailCard(vm.getQuantity(suppliesDetails?.id ?? ""),
+                      suppliesDetails),
                   if ((suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
@@ -102,18 +116,30 @@ class ProductDetailCardOne extends StatelessWidget {
                           fontSize: 12,
                           prefixIcon: Icons.favorite,
                           backgroundColor: Colors.white,
-                          borderColor: vm.checkFavouriteKey(suppliesDetails?.id ?? "")? AppColors.primaryColor: Colors.grey.shade300,
-                          textColor: vm.checkFavouriteKey(suppliesDetails?.id ?? "")? AppColors.primaryColor: Colors.black87,
-                          iconColor: vm.checkFavouriteKey(suppliesDetails?.id ?? "")? AppColors.primaryColor: Colors.black87,
+                          borderColor:
+                              vm.checkFavouriteKey(suppliesDetails?.id ?? "")
+                                  ? AppColors.primaryColor
+                                  : Colors.grey.shade300,
+                          textColor:
+                              vm.checkFavouriteKey(suppliesDetails?.id ?? "")
+                                  ? AppColors.primaryColor
+                                  : Colors.black87,
+                          iconColor:
+                              vm.checkFavouriteKey(suppliesDetails?.id ?? "")
+                                  ? AppColors.primaryColor
+                                  : Colors.black87,
                           onPressed: () {
-                            vm.checkFavouriteKey(suppliesDetails?.id ?? "" ?? "")
+                            vm.checkFavouriteKey(
+                                    suppliesDetails?.id ?? "" ?? "")
                                 ? vm.deleteFavourites(
                                     suppliesDetails?.id ?? "" ?? "",
-                                    suppliesDetails?.supplyVariants?.first.id ?? "",
+                                    suppliesDetails?.supplyVariants?.first.id ??
+                                        "",
                                     context)
                                 : vm.addFavourites(
                                     suppliesDetails?.id ?? "",
-                                    suppliesDetails?.supplyVariants?.first.id ?? "",
+                                    suppliesDetails?.supplyVariants?.first.id ??
+                                        "",
                                     context);
                           },
                         ),
@@ -147,6 +173,135 @@ class ProductDetailCardOne extends StatelessWidget {
           )),
     );
   }
+}
+
+_offerDetailCard(int count, Supplies? suppliesDetails) {
+  final amount = suppliesDetails?.priceType == "exclusive"
+      ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice
+      : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice;
+  final variantId = suppliesDetails?.supplyVariants?.firstOrNull?.id ?? "";
+
+  final supplyPromotion = suppliesDetails?.supplyPromotionItems
+      ?.firstWhere(
+        (item) =>
+            item.supplyPromotion?.config?.appliesVariantIds
+                    ?.contains(variantId) ==
+                true &&
+            item.supplyPromotion?.isActive == true,
+        orElse: () => SupplyPromotionItems(),
+      )
+      .supplyPromotion;
+  final type = supplyPromotion?.type ?? "";
+  final discount = supplyPromotion?.config?.tiers?.firstOrNull?.d ?? 0;
+  final quantity = supplyPromotion?.config?.tiers?.firstOrNull?.q ?? 0;
+  final isPromotionApplied = supplyPromotion != null;
+
+  final offerApplies = count >= quantity;
+  final offerPriceInt = (amount * (1 - discount / 100)).toInt();
+  final price = (offerApplies ? offerPriceInt : amount) * count;
+  final needCount = quantity - count;
+  final savedAmount = (amount - offerPriceInt) * count;
+
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8.0),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: AppColors.whiteColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.greysecond, width: 1),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+            child: Row(
+              children: [
+                Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6.0, vertical: 2.0),
+                    decoration: BoxDecoration(
+                      color: offerApplies
+                          ? AppColors.greenColor.withValues(alpha: 1)
+                          : AppColors.greyLight,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(offerApplies ? "PERCENTAGE OFF" : "OFFER",
+                        style: TextStyles.semiBold(
+                            color: offerApplies
+                                ? AppColors.whiteColor
+                                : AppColors.black))),
+                SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                      offerApplies
+                          ? "Buy $quantity+, get $discount% off (applied)"
+                          : "Add $needCount more to unlock: Buy $quantity+, get $discount% off",
+                      maxLines: 2,
+                      style: TextStyles.semiBold(
+                          color: offerApplies
+                              ? AppColors.greenColor
+                              : AppColors.black)),
+                )
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: AppColors.greyLight,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.greyLight, width: 1),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Total for $count", style: TextStyles.regular2()),
+                    if (offerApplies)
+                    Text("\$ ${(amount * count).toStringAsFixed(2)}",
+                        style: TextStyles.regular1(
+                          decoration: TextDecoration.lineThrough,
+                        )),
+                  ],
+                ),
+                SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("\$ ${price.toStringAsFixed(2)}",
+                        style: TextStyles.bold4(color: AppColors.primaryColor)),
+                        if (offerApplies)
+                    Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6.0, vertical: 2.0),
+                        decoration: BoxDecoration(
+                          color: AppColors.greenColor.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(4),
+                          border:
+                              Border.all(color: AppColors.greenColor, width: 1),
+                        ),
+                        child: Text(
+                            "You save \$ ${savedAmount.toStringAsFixed(2)}",
+                            style: TextStyles.semiBold())),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 _iconWithText(IconData icon, String text) {
@@ -189,13 +344,7 @@ _priceInfoCard(Supplies? suppliesDetails) {
           Row(
             children: [
               Text(
-                "\$ ${suppliesDetails?.priceType == "exclusive"
-                      ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice
-                              ?.toStringAsFixed(2) ??
-                          ""
-                      : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice
-                              ?.toStringAsFixed(2) ??
-                          ""}",
+                "\$ ${suppliesDetails?.priceType == "exclusive" ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice?.toStringAsFixed(2) ?? "" : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice?.toStringAsFixed(2) ?? ""}",
                 style: TextStyles.semiBold(
                     fontSize: 20, color: AppColors.primaryColor),
               ),

@@ -32,230 +32,234 @@ class AddShippingAddressView extends StatelessWidget with ValidationMixins {
             style: TextStyles.medium2(),
           ),
         ),
-        body: SingleChildScrollView(
-            child: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AddressTypeRadioWidget(
-                selectedAddressType: vm.addressType,
-                onChanged: vm.setAddressType,
-              ),
-              if (vm.addressType == "Other")
+        body: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: SingleChildScrollView(
+              child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AddressTypeRadioWidget(
+                  selectedAddressType: vm.addressType,
+                  onChanged: vm.setAddressType,
+                ),
+                if (vm.addressType == "Other")
+                  InputTextField(
+                    controller: vm.otherTypeController,
+                    hintText: "Enter other type",
+                    keyboardType: TextInputType.name,
+                    title: "Other Type",
+                    maxLength: 70,
+                    isRequired: true,
+                  ),
+                SizedBox(height: 6),
+                Text(
+                  "CONTACT DETAILS",
+                  textAlign: TextAlign.start,
+                  style: TextStyles.clashSemiBold(
+                      fontSize: 16, color: AppColors.primaryColor),
+                ),
+                if (userType == UserRole.practice.value)
                 InputTextField(
-                  controller: vm.otherTypeController,
-                  hintText: "Enter other type",
+                  controller: vm.practiceNameController,
+                  hintText: "Enter practice name",
                   keyboardType: TextInputType.name,
-                  title: "Other Type",
+                  title: "Practice Name",
                   maxLength: 70,
                   isRequired: true,
                 ),
-              SizedBox(height: 6),
-              Text(
-                "CONTACT DETAILS",
-                textAlign: TextAlign.start,
-                style: TextStyles.clashSemiBold(
-                    fontSize: 16, color: AppColors.primaryColor),
-              ),
-              if (userType == UserRole.practice.value)
-              InputTextField(
-                controller: vm.practiceNameController,
-                hintText: "Enter practice name",
-                keyboardType: TextInputType.name,
-                title: "Practice Name",
-                maxLength: 70,
-                isRequired: true,
-              ),
-              SizedBox(height: 6),
-              InputTextField(
-                controller: vm.nameController,
-                hintText: "Enter contact name",
-                keyboardType: TextInputType.name,
-                title: "Contact Name",
-                maxLength: 70,
-                isRequired: true,
-              ),
-              SizedBox(height: 6),
-              InputTextField(
-                controller: vm.emailController,
-                hintText: "Enter email",
-                keyboardType: TextInputType.emailAddress,
-                title: "Email",
-                maxLength: 70,
-                validator: validateEmail,
-                isRequired: true,
-              ),
-              SizedBox(height: 6),
-              Text(
-                "LOCATION",
-                textAlign: TextAlign.start,
-                style: TextStyles.clashSemiBold(
-                    fontSize: 16, color: AppColors.primaryColor),
-              ),
-              SizedBox(height: 6),
-              /*InputTextField(
-                controller: vm.locationController,
-                hintText: "Enter location",
-                keyboardType: TextInputType.name,
-                title: "Location",
-                maxLength: 70,
-                isRequired: true,
-              ),*/
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Location',
-                        style: TextStyles.regular3(color: AppColors.black),
-                      ),
-                      Text(
-                        ' *',
-                        style: TextStyle(
-                            color: Colors.red, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 10),
-                  GooglePlaceAutoCompleteTextField(
-                    textEditingController: vm.locationController,
-                    googleAPIKey: ApiConst.staticGoogleAPIKey,
-                    inputDecoration: InputDecoration(
-                      hintText: "Search Location",
-                      hintStyle:
-                          TextStyles.regular4(color: AppColors.dropDownHint),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: 10),
-                      isDense: true,
-                    ),
-                    debounceTime: 800, // default 600 ms,
-                    // countries: ["in", "fr"], // optional by default null is set
-                    isLatLngRequired:
-                        true, // if you required coordinates from place detail
-                    getPlaceDetailWithLatLng: (Prediction
-                        prediction) {}, // this callback is called when isLatLngRequired is true
-                    itemClick: (Prediction prediction) async {
-                      final placeId = prediction.placeId;
-                      if (placeId != null) {
-                        await getPlaceDetails(placeId, vm);
-                      }
-                    },
-                    // if we want to make custom list item builder
-                    itemBuilder: (context, index, Prediction prediction) {
-                      return Container(
-                        color: AppColors.whiteColor,
-                        padding: EdgeInsets.all(10),
-                        child: Row(
-                          children: [
-                            Icon(Icons.location_on),
-                            SizedBox(
-                              width: 7,
-                            ),
-                            Expanded(
-                                child: Text("${prediction.description ?? ""}"))
-                          ],
+                SizedBox(height: 6),
+                InputTextField(
+                  controller: vm.nameController,
+                  hintText: "Enter contact name",
+                  keyboardType: TextInputType.name,
+                  title: "Contact Name",
+                  maxLength: 70,
+                  isRequired: true,
+                ),
+                SizedBox(height: 6),
+                InputTextField(
+                  controller: vm.emailController,
+                  hintText: "Enter email",
+                  keyboardType: TextInputType.emailAddress,
+                  title: "Email",
+                  maxLength: 70,
+                  validator: validateEmail,
+                  isRequired: true,
+                ),
+                SizedBox(height: 6),
+                Text(
+                  "LOCATION",
+                  textAlign: TextAlign.start,
+                  style: TextStyles.clashSemiBold(
+                      fontSize: 16, color: AppColors.primaryColor),
+                ),
+                SizedBox(height: 6),
+                /*InputTextField(
+                  controller: vm.locationController,
+                  hintText: "Enter location",
+                  keyboardType: TextInputType.name,
+                  title: "Location",
+                  maxLength: 70,
+                  isRequired: true,
+                ),*/
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'Location',
+                          style: TextStyles.regular3(color: AppColors.black),
                         ),
-                      );
-                    },
-                    // want to show close icon
-                    isCrossBtnShown: true,
-                    // optional container padding
-                    containerHorizontalPadding: 10,
-                    // place type
-                    placeType: PlaceType.geocode,
-                    // keyboard type (defaults to TextInputType.streetAddress)
-                    // keyboardType: TextInputType.text, // optional - defaults to streetAddress for better address input
-                  ),
-                ],
-              ),
-              SizedBox(height: 6),
-              InputTextField(
-                controller: vm.addressline1Controller,
-                hintText: "Enter address line 1",
-                keyboardType: TextInputType.name,
-                title: "Address Line 1",
-                maxLength: 70,
-                isRequired: true,
-              ),
-              SizedBox(height: 6),
-              InputTextField(
-                controller: vm.addressline2Controller,
-                hintText: "Enter address line 2",
-                keyboardType: TextInputType.name,
-                title: "Address Line 2",
-                maxLength: 70,
-                isRequired: false,
-              ),
-              SizedBox(height: 6),
-              InputTextField(
-                controller: vm.landmarkController,
-                hintText: "Enter Landmark",
-                keyboardType: TextInputType.name,
-                title: "Landmark",
-                maxLength: 70,
-                isRequired: true,
-              ),
-              SizedBox(height: 6),
-              InputTextField(
-                controller: vm.cityController,
-                hintText: "Enter city",
-                keyboardType: TextInputType.name,
-                title: "City",
-                maxLength: 70,
-                isRequired: true,
-              ),
-              SizedBox(height: 6),
-              _buildStates(vm),
-              SizedBox(height: 6),
-              _buildCountry(vm),
-              SizedBox(height: 6),
-              InputTextField(
-                controller: vm.postcodeController,
-                hintText: "Enter pincode",
-                keyboardType: TextInputType.name,
-                title: "Pincode",
-                maxLength: 70,
-                isRequired: true,
-              ),
-              SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: CustomRoundedButton(
-                      text: 'Cancel',
-                      height: 40,
-                      backgroundColor: AppColors.timeBgColor,
-                      textColor: AppColors.primaryColor,
-                      onPressed: () {
-                        navigationService.goBack();
-                        vm.clearControllers();
-                      },
+                        Text(
+                          ' *',
+                          style: TextStyle(
+                              color: Colors.red, fontWeight: FontWeight.bold),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: AppButton(
-                        borderRadius: 30,
+                    SizedBox(height: 10),
+                    GooglePlaceAutoCompleteTextField(
+                      focusNode: vm.locationFocusNode,
+                      textEditingController: vm.locationController,
+                      googleAPIKey: ApiConst.staticGoogleAPIKey,
+                      inputDecoration: InputDecoration(
+                        hintText: "Search Location",
+                        hintStyle:
+                            TextStyles.regular4(color: AppColors.dropDownHint),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 10),
+                        isDense: true,
+                      ),
+                      debounceTime: 800, // default 600 ms,
+                      // countries: ["in", "fr"], // optional by default null is set
+                      isLatLngRequired:
+                          true, // if you required coordinates from place detail
+                      getPlaceDetailWithLatLng: (Prediction
+                          prediction) {}, // this callback is called when isLatLngRequired is true
+                      itemClick: (Prediction prediction) async {
+                        final placeId = prediction.placeId;
+                        if (placeId != null) {
+                          await getPlaceDetails(placeId, vm);
+                        }
+                      },
+                      // if we want to make custom list item builder
+                      itemBuilder: (context, index, Prediction prediction) {
+                        return Container(
+                          color: AppColors.whiteColor,
+                          padding: EdgeInsets.all(10),
+                          child: Row(
+                            children: [
+                              Icon(Icons.location_on),
+                              SizedBox(
+                                width: 7,
+                              ),
+                              Expanded(
+                                  child: Text("${prediction.description ?? ""}"))
+                            ],
+                          ),
+                        );
+                      },
+                      // want to show close icon
+                      isCrossBtnShown: true,
+                      // optional container padding
+                      containerHorizontalPadding: 10,
+                      // place type
+                      placeType: PlaceType.geocode,
+                      // keyboard type (defaults to TextInputType.streetAddress)
+                      // keyboardType: TextInputType.text, // optional - defaults to streetAddress for better address input
+                    ),
+                  ],
+                ),
+                SizedBox(height: 6),
+                InputTextField(
+                  controller: vm.addressline1Controller,
+                  hintText: "Enter address line 1",
+                  keyboardType: TextInputType.name,
+                  title: "Address Line 1",
+                  maxLength: 70,
+                  isRequired: true,
+                ),
+                SizedBox(height: 6),
+                InputTextField(
+                  controller: vm.addressline2Controller,
+                  hintText: "Enter address line 2",
+                  keyboardType: TextInputType.name,
+                  title: "Address Line 2",
+                  maxLength: 70,
+                  isRequired: false,
+                ),
+                SizedBox(height: 6),
+                InputTextField(
+                  controller: vm.landmarkController,
+                  hintText: "Enter Landmark",
+                  keyboardType: TextInputType.name,
+                  title: "Landmark",
+                  maxLength: 70,
+                  isRequired: true,
+                ),
+                SizedBox(height: 6),
+                InputTextField(
+                  controller: vm.cityController,
+                  hintText: "Enter city",
+                  keyboardType: TextInputType.name,
+                  title: "City",
+                  maxLength: 70,
+                  isRequired: true,
+                ),
+                SizedBox(height: 6),
+                _buildStates(vm),
+                SizedBox(height: 6),
+                _buildCountry(vm),
+                SizedBox(height: 6),
+                InputTextField(
+                  controller: vm.postcodeController,
+                  hintText: "Enter pincode",
+                  keyboardType: TextInputType.name,
+                  title: "Pincode",
+                  maxLength: 70,
+                  isRequired: true,
+                ),
+                SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomRoundedButton(
+                        text: 'Cancel',
                         height: 40,
-                        title: "Save",
-                        onPressed: () async {
-                          vm.editMode
-                              ? await vm.updateShippingAddress(
-                                  context, vm.editId)
-                              : await vm.addShippingAddress(context);
-                        }),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        )));
+                        backgroundColor: AppColors.timeBgColor,
+                        textColor: AppColors.primaryColor,
+                        onPressed: () {
+                          navigationService.goBack();
+                          vm.clearControllers();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: AppButton(
+                          borderRadius: 30,
+                          height: 40,
+                          title: "Save",
+                          onPressed: () async {
+                            vm.editMode
+                                ? await vm.updateShippingAddress(
+                                    context, vm.editId)
+                                : await vm.addShippingAddress(context);
+                          }),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          )),
+        ));
   }
 
   Widget _buildStates(ShippingAddressViewModel viewModel) {

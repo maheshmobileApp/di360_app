@@ -33,7 +33,6 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
     scrollController.dispose();
     super.dispose();
   }
-  
 
   @override
   Widget build(BuildContext context) {
@@ -44,8 +43,11 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
       return widget.selectedProducts[item.id!] ?? false;
     }).toList();
 
-    final supplier = proceedItems.isNotEmpty ?
-        proceedItems.first.supply?.dentalSupplier?.businessName ?? "" : "";
+    final lines = vm.checkoutResponse?.lines;
+
+    final supplier = proceedItems.isNotEmpty
+        ? proceedItems.first.supply?.dentalSupplier?.businessName ?? ""
+        : "";
     final itemsCount = proceedItems.length ?? 0;
     final uniqueProductItemCount = vm.getUniqueCount(proceedItems);
     final minProducts = vm.shippingChargesData?.freightRanges?.isEmpty == false
@@ -60,6 +62,8 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                   : item.supplyVariant?.calaculatedPrice ?? 0) *
               (item.quantity ?? 0)),
     );
+
+    final total = convertAmount(vm.checkoutResponse?.subTotalCents?? 0);
 
     return Scaffold(
         backgroundColor: AppColors.whiteColor,
@@ -78,67 +82,88 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
             ? Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: ListView(children: [
-                  Card(
-                    elevation: 2,
-                    color: AppColors.whiteColor,
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: [
-                        for (var index = 0;
-                            index < proceedItems.length;
-                            index++) ...[
-                          if (index > 0)
-                            const Divider(height: 1, indent: 12, endIndent: 12),
-                          Builder(
-                            builder: (context) {
-                              final item = proceedItems[index];
-                              return SelectedItemCard(
-                                  checkbox: false,
-                                  embedded: true,
-                                  item: item,
-                                  isSelected: vm.isProductSelected(item.id!),
-                                  imageUrl:
-                                      item.supply?.image?.isNotEmpty == true
-                                          ? item.supply!.image!.first.url ?? ""
-                                          : "",
-                                  productId: item.supplyVariant?.skuCode ?? "",
-                                  productName: item.supply?.name ?? "",
-                                  price: item.supply?.priceType == "inclusive"
-                                      ? item.supplyVariant?.sellingPrice
-                                              ?.toString() ??
-                                          ""
-                                      : item.supplyVariant?.calaculatedPrice
-                                              ?.toString() ??
-                                          "",
-                                  quantity: item.quantity ?? 0,
-                                  onChecked: (value) {
-                                    vm.toggleProduct(item, value ?? false);
-                                  },
-                                  menuOptions: true,
-                                  onMenuSelected: (value) {
-                                    switch (value) {
-                                      case 'delete':
-                                        showAlertMessage(context,
-                                            "Are you really want to delete this cart item ?",
-                                            no: "No",
-                                            yes: "Yes", onBack: () async {
-                                          await vm.deleteCartItem(
-                                              context, item.id ?? "");
-                                        });
+                  Container(
+                    decoration: BoxDecoration(
+                        border: Border.all(color: AppColors.borderColor),
+                        borderRadius: BorderRadius.circular(12)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text("Selected Items :", style: TextStyles.bold3()),
+                          Card(
+                            elevation: 2,
+                            color: AppColors.whiteColor,
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 6,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              children: [
+                                for (var index = 0;
+                                    index < proceedItems.length;
+                                    index++) ...[
+                                  if (index > 0)
+                                    const Divider(
+                                        height: 1, indent: 12, endIndent: 12),
+                                  Builder(
+                                    builder: (context) {
+                                      final item = proceedItems[index];
+                                      final line = lines?[index];
+                                      return SelectedItemCard(
+                                          line: line,
+                                          checkbox: false,
+                                          embedded: true,
+                                          item: item,
+                                          isSelected:
+                                              vm.isProductSelected(item.id!),
+                                          imageUrl: item.supply?.image
+                                                      ?.isNotEmpty ==
+                                                  true
+                                              ? item.supply!.image!.first.url ??
+                                                  ""
+                                              : "",
+                                          productId:
+                                              item.supplyVariant?.skuCode ?? "",
+                                          productName: item.supply?.name ?? "",
+                                          onChecked: (value) {
+                                            vm.toggleProduct(
+                                                item, value ?? false);
+                                          },
+                                          menuOptions: true,
+                                          onMenuSelected: (value) {
+                                            switch (value) {
+                                              case 'delete':
+                                                showAlertMessage(context,
+                                                    "Are you really want to delete this cart item ?",
+                                                    no: "No", yes: "Yes",
+                                                    onBack: () async {
+                                                  await vm.deleteCartItem(
+                                                      context, item.id ?? "");
+                                                });
 
-                                        break;
-                                    }
-                                  });
-                            },
+                                                break;
+                                            }
+                                          });
+                                    },
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text("Selected Total : \$ $total",
+                                  style: TextStyles.bold2()),
+                            ],
                           ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -148,9 +173,8 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                   PaymentModeCard(),
                   OrderSummaryCard(
                     supplier: supplier,
-                    subTotal:
-                        (subTotal - subTotal * 10 / 100).toStringAsFixed(2),
-                    gst: (subTotal * 10 / 100).toStringAsFixed(2),
+                    subTotal: (subTotal).toStringAsFixed(2),
+                    gst: (subTotal * 10 / 110).toStringAsFixed(2),
                     itemsCount: itemsCount,
                     uniqueCount: uniqueProductItemCount,
                     estimatedTotal: subTotal.toString(),
@@ -182,6 +206,10 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                 ]))
             : Center(child: Text("No Products")));
   }
+}
+
+String convertAmount(num value) {
+  return (value / 100).toStringAsFixed(2);
 }
 
 void showOrderSuccessPopup(BuildContext context, SuppliesViewModel vm) {

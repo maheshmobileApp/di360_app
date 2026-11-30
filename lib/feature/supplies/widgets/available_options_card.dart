@@ -1,8 +1,10 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
+import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/feature/supplies/widgets/stock_widget.dart';
 import 'package:flutter/material.dart' hide Image;
@@ -67,10 +69,7 @@ class AvailableOptionsCard extends StatelessWidget {
                               ? images.first.url ?? ""
                               : "";
                       return _varientCard(
-                        variant,
-                        imageUrl,
-                        vm,
-                      );
+                          variant, imageUrl, vm, suppliesDetails);
                     }),
                   _totalWidget(total.toStringAsFixed(2), () {
                     vm.addMultipleProductsToCart(
@@ -85,13 +84,40 @@ class AvailableOptionsCard extends StatelessWidget {
   }
 }
 
-Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm) {
-  final rawPrice = variant.sellingPrice ?? variant.calaculatedPrice;
+Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
+    Supplies? suppliesDetails) {
+  final priceType = suppliesDetails?.priceType ?? "";
+
+  final rawPrice = priceType == "exclusive"
+      ? variant.calaculatedPrice
+      : variant.sellingPrice;
   final price = rawPrice is num
       ? rawPrice.toDouble()
       : double.tryParse(rawPrice?.toString() ?? '') ?? 0;
-  final variantName =
-      variant.title ?? "-";
+  final variantName = variant.title ?? "-";
+  final stock = variant.availableStock ?? 0;
+  
+  final supplyPromotion = suppliesDetails?.supplyPromotionItems
+      ?.firstWhere(
+        (item) =>
+            item.supplyPromotion?.config?.appliesVariantIds
+                ?.contains(variant.id) ==
+            true && item.supplyPromotion?.isActive == true,
+        orElse: () => SupplyPromotionItems(),
+      )
+      .supplyPromotion;
+  final type = supplyPromotion?.type ?? "";
+  final discount = supplyPromotion?.config?.tiers?.firstOrNull?.d ?? 0;
+  final quantity = supplyPromotion?.config?.tiers?.firstOrNull?.q ?? 0;
+  final isPromotionApplied = supplyPromotion != null;
+  final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
+  final match =
+      cartItems.where((a) => a.supplyVariantId == variant.id).firstOrNull;
+  final getVariantCartQty = match?.quantity ?? 0;
+
+  final int addQty = vm.getQuantity(variant.id ?? "") + getVariantCartQty;
+  final bool offerEligiable = addQty >= quantity;
+  final double offerPrice = price * (1 - discount / 100);
 
   return Container(
     margin: const EdgeInsets.symmetric(vertical: 6),
@@ -101,37 +127,51 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm) {
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: AppColors.greysecond),
     ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Column(
-          children: [
-            NetworkImageWidget(
-              imageUrl: url,
-              fit: BoxFit.contain,
-              width: 76,
-              height: 76,
-              borderRadius: const BorderRadius.all(Radius.circular(6)),
-            ),
-            StockStatusWidget()
-          ],
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    child: Stack(children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
             children: [
-              _varientText("Code", variant.skuCode ?? "-"),
-              _varientText("Variant", variantName),
-              _varientText("Price", "\$ ${price.toStringAsFixed(2)}"),
-              _varientText("Total",
-                  "\$ ${(price * vm.getQuantity(variant.id ?? "")).toStringAsFixed(2)}"),
-              _quantityCard(vm, variant.id ?? ""),
+              NetworkImageWidget(
+                imageUrl: url,
+                fit: BoxFit.contain,
+                width: 76,
+                height: 76,
+                borderRadius: const BorderRadius.all(Radius.circular(6)),
+              ),
             ],
           ),
-        ),
-      ],
-    ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isPromotionApplied)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      PromotionTag(
+                          quantity: quantity,
+                          type: type,
+                          discount: discount,
+                          addQty: vm.getQuantity(variant.id ?? "")),
+                    ],
+                  ),
+                _varientText("Code", ""),
+                _varientText("Variant", variantName),
+                _varientText("Price",
+                    "\$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",price: offerEligiable? price: 0.0),
+                _varientText("Total",
+                    "\$ ${((offerEligiable ? offerPrice : price) * vm.getQuantity(variant.id ?? "")).toStringAsFixed(2)}"),
+                _quantityCard(vm, variant),
+              ],
+            ),
+          ),
+        ],
+      ),
+      Positioned(bottom: 0, left: 0, child: StockStatusWidget(stock: stock)),
+    ]),
   );
 }
 
@@ -183,7 +223,9 @@ _totalWidget(String total, VoidCallback onTap) {
   );
 }
 
-_quantityCard(SuppliesViewModel vm, String supplyId) {
+_quantityCard(SuppliesViewModel vm, SupplyVariants variant) {
+  final supplyId = variant.id ?? "";
+  final stock = variant.availableStock ?? 0;
   return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text("Quantity", style: TextStyles.medium2(color: Colors.grey.shade700)),
     const SizedBox(width: 10),
@@ -191,7 +233,7 @@ _quantityCard(SuppliesViewModel vm, String supplyId) {
       width: 120,
       quantity: vm.getQuantity(supplyId),
       onIncrease: () {
-        vm.increaseQuantity(supplyId);
+        if (stock != 0) vm.increaseQuantity(supplyId);
       },
       onDecrease: () {
         vm.decreaseQuantity(supplyId);
@@ -244,7 +286,7 @@ _infoRow(String title, String value) {
   );
 }
 
-_varientText(String title, String value) {
+_varientText(String title, String value, {double price = 0.0}) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
@@ -256,11 +298,22 @@ _varientText(String title, String value) {
               style: TextStyles.medium2(color: Colors.grey.shade700)),
         ),
         Expanded(
-          child: Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyles.bold2(),
+          child: Row(
+            children: [
+              Text(
+                value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyles.bold2(),
+              ),
+              if (price != 0.0)
+              Text(
+                " \$ ${price.toStringAsFixed(2)}",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyles.regular1(color: AppColors.primaryColor, decoration: TextDecoration.lineThrough),
+              )
+            ],
           ),
         ),
       ],

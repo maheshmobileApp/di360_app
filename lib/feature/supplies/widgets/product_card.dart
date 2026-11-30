@@ -1,9 +1,11 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/product_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
+import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart';
 
 class ProductCard extends StatelessWidget {
@@ -15,6 +17,7 @@ class ProductCard extends StatelessWidget {
   final VoidCallback? onDetailView;
   final bool viewOption;
   final bool isFavourited;
+  final List<SupplyPromotionItems>? promotion;
 
   const ProductCard(
       {super.key,
@@ -25,7 +28,8 @@ class ProductCard extends StatelessWidget {
       this.onDecrease,
       this.onDetailView,
       this.viewOption = false,
-      this.isFavourited = false});
+      this.isFavourited = false,
+      required this.promotion});
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +65,11 @@ class ProductCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      /* Text(
                         product.brand,
                         style:
                             TextStyles.medium2(color: AppColors.primaryColor),
-                      ),
+                      ),*/
                       Padding(
                         padding: const EdgeInsets.all(4.0),
                         child: Column(
@@ -75,29 +79,73 @@ class ProductCard extends StatelessWidget {
                               product.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyles.medium2(),
+                              style: TextStyles.medium2(
+                                  color: AppColors.primaryColor),
                             ),
                             Row(
                               children: [
                                 Text(
-                                  "\$ ${product.price} ",
-                                  style: TextStyles.regular4(
-                                      color: const Color.fromARGB(
-                                          255, 251, 14, 1)),
+                                  "by ",
+                                  style: TextStyles.medium1(
+                                      color: AppColors.geryColor),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    product.brand,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyles.medium2(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              children: [
+                                if (viewOption)
+                                  Text(
+                                    "From ",
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyles.medium1(fontSize: 10),
+                                  ),
+                                Expanded(
+                                  child: Text(
+                                    "\$ ${product.price} ",
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyles.regular4(
+                                        color: const Color.fromARGB(
+                                            255, 251, 14, 1)),
+                                  ),
                                 ),
                                 Text(
-                                  "INC GST",
+                                  " INC GST",
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyles.medium1(fontSize: 10),
                                 ),
                               ],
                             ),
-                            Text(
-                              product.inStock ? "In Stock" : "Out of Stock",
-                              style: TextStyle(
-                                color:
-                                    product.inStock ? Colors.green : Colors.red,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            Row(
+                              children: [
+                                //Icon(Icons.fork_right),
+                                Text(
+                                  product.inStock
+                                      ? product.lowStock
+                                          ? "Low Stock"
+                                          : "In Stock"
+                                      : "Out of Stock",
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: product.inStock
+                                        ? product.lowStock
+                                            ? Colors.amber
+                                            : Colors.green
+                                        : Colors.red,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -184,11 +232,33 @@ class ProductCard extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Text(
                     product.supplyBrand,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyles.bold1(
                         color: AppColors.whiteColor, fontSize: 10),
                   ),
                 ),
               )),
+          if (promotion?.isNotEmpty == true)
+            Positioned(
+                top: 100,
+                left: 4,
+                child: Container(
+                  decoration: BoxDecoration(
+                      color: const Color.fromARGB(255, 236, 5, 71),
+                      borderRadius: BorderRadius.all(Radius.circular(4))),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Text(
+                      _promoText(promotion ?? []),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyles.bold1(
+                          color: AppColors.whiteColor, fontSize: 10),
+                    ),
+                  ),
+                )),
           Positioned(
               top: 10,
               right: 10,
@@ -205,4 +275,14 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _promoText(List<SupplyPromotionItems>? promo) {
+  final offer = promo?.firstOrNull?.supplyPromotion?.type;
+  if (offer == PromotionType.fixedAmountDiscount.value) {
+    return "FLAT \$ 10 OFF";
+  } else if (offer == PromotionType.percentageDiscount.value) {
+    return "UP TO 10 % OFF";
+  }
+  return "10% OFF";
 }

@@ -1,6 +1,8 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
+import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -29,14 +31,17 @@ class OrderSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
-    final shippingCost = vm.shippingMethod == "express"
-        ? (vm.shippingChargesData?.freightRanges?.isEmpty == false
-            ? vm.shippingChargesData?.freightRanges?.first.expressPostCost
+    final shipping = vm.checkoutResponse;
+    final double shippingCost = vm.shippingMethod == "express"
+        ? (vm.shippingChargesData?.freightRanges?.isNotEmpty == true
+            ? (vm.shippingChargesData!.freightRanges!.first.expressPostCost ??
+                25.00)
             : 25.00)
         : (minProducts - uniqueCount == 0)
             ? 0.0
-            : (vm.shippingChargesData?.freightRanges?.isEmpty == false
-                ? vm.shippingChargesData?.freightRanges?.first.shippingCost
+            : (vm.shippingChargesData?.freightRanges?.isNotEmpty == true
+                ? (vm.shippingChargesData!.freightRanges!.first.shippingCost ??
+                    25.00)
                 : 25.00);
     final totalPrice =
         ((double.tryParse(total) ?? 0) + shippingCost).toStringAsFixed(2);
@@ -74,7 +79,9 @@ class OrderSummaryCard extends StatelessWidget {
                       estimatedTotal,
                       vm,
                       totalPrice,
-                      minProducts)
+                      minProducts,
+                      shipping,
+                      context)
                 ]),
           )),
     );
@@ -91,26 +98,84 @@ _infoDetailColumn(
     String estimatedTotal,
     SuppliesViewModel vm,
     String total,
-    int minProducts) {
+    int minProducts,
+    CheckoutResponse? shipping,
+    BuildContext context) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _infoRow("Supplier", supplier ?? ''),
       _infoRow("Total Selected Items", itemsCount.toString()),
+      _appliedPromotions(shipping?.lines ?? []),
       Divider(),
-      _shippingMethod(vm, (minProducts - uniqueCount)),
+      _shippingMethod(vm, (minProducts - uniqueCount), shipping, context),
       Divider(),
-      _infoRow("Subtotal (Exc GST)", "\$ $subtotal"),
-      _infoRow("GST (10%)", "\$ $gst"),
-      _infoRow("Shipping Cost",
-          (minProducts - uniqueCount == 0) ? "Free" : "\$ $shippingCost"),
+      _infoRow("Items (Inc GST)",
+          "\$ ${convertAmount(shipping?.subTotalCents ?? 0)}"),
+      _infoRow(
+          "Shipping Cost",
+          shipping?.deliveryCents != 0
+              ? "\$ ${convertAmount(shipping?.deliveryCents ?? 0)}"
+              : "Free"),
       Divider(),
-      _infoRow2("Total (Inc GST)", "\$ ${total}")
+      _infoRow2(
+          "Total (Inc GST)", "\$ ${convertAmount(shipping?.totalCents ?? 0)}"),
+      _infoRow("GST included in total",
+          "\$ ${convertAmount(shipping?.gstCents ?? 0)}"),
     ],
   );
 }
 
-_shippingMethod(SuppliesViewModel vm, int itemsCount) {
+_appliedPromotions(List<Lines>? lines) {
+  final listOfPromotions =
+      lines?.where((a) => a.promotionId != null).toList() ?? [];
+  if (listOfPromotions.isEmpty) return const SizedBox.shrink();
+  return Container(
+    decoration: BoxDecoration(
+      color: AppColors.whiteColor,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: AppColors.greenColor.withOpacity(0.3)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Icon(Icons.local_offer, color: AppColors.greenColor, size: 20),
+              Text(
+                "Applied Promotions (${listOfPromotions.length})",
+                style: TextStyles.semiBold(color: AppColors.greenColor),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 4,
+          ),
+          ...listOfPromotions.map((line) {
+            final hasDiscount = (line.itemDiscountCents ?? 0) > 0;
+            final discountPercent = hasDiscount
+                ? ((line.itemDiscountCents ?? 0) / (line.grossCents ?? 1) * 100)
+                    .round()
+                : 0;
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                Text(
+                  "$discountPercent% discount applied",
+                  style: TextStyles.medium2(color: AppColors.black),
+                ),
+              ],
+            );
+          }),
+        ],
+      ),
+    ),
+  );
+}
+
+_shippingMethod(SuppliesViewModel vm, int itemsCount,
+    CheckoutResponse? shipping, BuildContext context) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -118,34 +183,52 @@ _shippingMethod(SuppliesViewModel vm, int itemsCount) {
       SizedBox(
         height: 8,
       ),
-      _methodCard(() {
+      _methodCard(() async {
         vm.setShippingMethod("standard");
+        await vm.checkoutPreview(
+            context, shipping?.supplierId ?? "", "STANDARD");
       },
           "Standard delivery",
-          itemsCount == 0
-              ? "Free"
-              : "\$ ${(vm.shippingChargesData?.freightRanges?.isEmpty == false ? vm.shippingChargesData?.freightRanges?.first.shippingCost : 25.00).toStringAsFixed(2)}",
-          "${vm.shippingChargesData?.freightRanges?.isEmpty == false ? vm.shippingChargesData?.freightRanges?.first.stdEstDelivery : "3 - 5 days"}",
+          shipping?.shipping?.standardCents != 0
+              ? "\$ ${convertAmount(shipping?.shipping?.standardCents ?? 0)}"
+              : "Free",
+          shipping?.shipping?.stdEstDelivery ?? "",
           Icons.local_shipping,
+          shipping?.shipping,
+          "Estimated",
           type: vm.shippingMethod == "standard",
-          info: itemsCount.toString()),
+          info: shipping?.shipping?.reason ?? ""),
       SizedBox(
         height: 8,
       ),
-      _methodCard(() {
-        vm.setShippingMethod("express");
+      _methodCard(() async {
+        if (shipping?.shipping?.expressAvailable == true) {
+          vm.setShippingMethod("express");
+          await vm.checkoutPreview(
+              context, shipping?.supplierId ?? "", "EXPRESS");
+        } else {
+          scaffoldMessenger("This supplier doesn't offer express post.");
+        }
       },
-          "Express delivery",
-          "\$ ${(vm.shippingChargesData?.freightRanges?.isEmpty == false ? vm.shippingChargesData?.freightRanges?.first.expressPostCost : 15.00)?.toStringAsFixed(2)}",
-          "${vm.shippingChargesData?.freightRanges?.isEmpty == false ? vm.shippingChargesData?.freightRanges?.first.expressDeliveryEta : "1 - 3 days"}",
+          "Express Post",
+          shipping?.shipping?.expressCents != 0
+              ? "\$ ${convertAmount(shipping?.shipping?.expressCents ?? 0)}"
+              : "Unavailable",
+          shipping?.shipping?.expressEta ?? "",
           Icons.bolt,
+          shipping?.shipping,
+          "This supplier doesn't offer express post.",
           type: vm.shippingMethod == "express")
     ],
   );
 }
 
-Widget _methodCard(
-    VoidCallback onTap, String title, String cost, String time, IconData? icon,
+String convertAmount(num value) {
+  return (value / 100).toStringAsFixed(2);
+}
+
+Widget _methodCard(VoidCallback onTap, String title, String cost, String time,
+    IconData? icon, Shipping? shipping, String msg,
     {required bool type, String? info = ""}) {
   return GestureDetector(
     onTap: onTap,
@@ -204,22 +287,27 @@ Widget _methodCard(
                       ),
                     ],
                   ),
-                  Text(
-                    "Estimated $time",
-                    style: TextStyle(
-                      color: AppColors.geryColor,
-                      fontSize: 14,
-                    ),
-                  ),
-                  if (info != "")
+                  if (time != "")
                     Text(
-                      cost == "Free"
-                          ? "Free — 3+ different products in cart."
-                          : "Add $info more different product for free shipping.",
+                      "Estimated $time",
                       style: TextStyle(
-                        color: cost == "Free"
-                            ? AppColors.greenColor
-                            : AppColors.primaryColor,
+                        color: AppColors.geryColor,
+                        fontSize: 14,
+                      ),
+                    ),
+                  if (msg != "")
+                    Text(
+                      msg,
+                      style: TextStyle(
+                        color: AppColors.geryColor,
+                        fontSize: 14,
+                      ),
+                    ),
+                  if (info != null && info.isNotEmpty)
+                    Text(
+                      info,
+                      style: TextStyle(
+                        color: AppColors.primaryColor,
                         fontSize: 14,
                       ),
                     ),

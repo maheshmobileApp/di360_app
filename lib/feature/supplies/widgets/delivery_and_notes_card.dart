@@ -1,4 +1,3 @@
-
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
@@ -118,7 +117,7 @@ class DeliveryAndNotesCard extends StatelessWidget {
               ),
 
               CustomDatePicker(
-                  isRequired: true,
+                  isRequired: false,
                   title: "Delivery Date",
                   controller: vm.deliveryDateController,
                   text: null,
@@ -135,9 +134,7 @@ class DeliveryAndNotesCard extends StatelessWidget {
                           DateFormatUtils.formatMMDDYYYY(picked.toIso8601String());
                     }
                   },
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Please Select Date'
-                      : null,
+                  
                 ),
 
             ],

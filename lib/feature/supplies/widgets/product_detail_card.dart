@@ -2,8 +2,6 @@ import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
-import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
-import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -157,6 +155,9 @@ _quantityCard(SuppliesViewModel vm, String supplyId) {
 }
 
 _priceInfoCard(Supplies? suppliesDetails) {
+  final priceType = suppliesDetails?.priceType ?? "";
+  final first = priceType == "exclusive"?suppliesDetails?.supplyVariants?.last.calaculatedPrice: suppliesDetails?.supplyVariants?.last.sellingPrice;
+  final last =  priceType == "exclusive"?suppliesDetails?.supplyVariants?.first.calaculatedPrice: suppliesDetails?.supplyVariants?.first.sellingPrice;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -164,7 +165,7 @@ _priceInfoCard(Supplies? suppliesDetails) {
         height: 6,
       ),
       Text(
-        "\$ ${suppliesDetails?.supplyVariants?.first.sellingPrice} - \$ ${suppliesDetails?.supplyVariants?.last.sellingPrice}",
+        "\$ ${first.toStringAsFixed(2)} - \$ ${last.toStringAsFixed(2)}",
         style: TextStyles.semiBold(fontSize: 20, color: AppColors.primaryColor),
       ),
       Text("Price varies by selected size",

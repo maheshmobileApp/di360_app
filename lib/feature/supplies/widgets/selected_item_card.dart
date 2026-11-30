@@ -1,5 +1,6 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:flutter/material.dart';
@@ -9,8 +10,6 @@ class SelectedItemCard extends StatelessWidget {
   final bool isSelected;
   final String productId;
   final String productName;
-  final String price;
-  final int quantity;
   final String? imageUrl;
 
   final ValueChanged<bool?>? onChecked;
@@ -20,6 +19,7 @@ class SelectedItemCard extends StatelessWidget {
   final bool checkbox;
   final bool menuOptions;
   final bool embedded;
+  final Lines? line;
 
   const SelectedItemCard({
     super.key,
@@ -27,8 +27,6 @@ class SelectedItemCard extends StatelessWidget {
     required this.isSelected,
     required this.productId,
     required this.productName,
-    required this.price,
-    required this.quantity,
     this.imageUrl,
     this.onChecked,
     this.onMenuSelected,
@@ -37,11 +35,18 @@ class SelectedItemCard extends StatelessWidget {
     this.checkbox = true,
     this.menuOptions = true,
     this.embedded = false,
+    required this.line,
   });
 
   @override
   Widget build(BuildContext context) {
-    final total = (double.tryParse(price) ?? 0) * quantity;
+    final total = convertAmount(line?.lineTotalCents ?? 0);
+    final mainPrice = convertAmount(line?.unitPriceCents ?? 0);
+    final price = line?.promotionId == null
+        ? convertAmount(line?.unitPriceCents ?? 0)
+        : convertAmount((line?.unitPriceCents ?? 0) -
+            (line?.itemDiscountCents ?? 0) / (line?.quantity ?? 0));
+    final quantity = line?.quantity ?? 0;
 
     final content = Padding(
       padding: const EdgeInsets.all(8),
@@ -94,10 +99,11 @@ class SelectedItemCard extends StatelessWidget {
                       style: TextStyles.bold2(),
                     ),
                     const SizedBox(height: 6),
-                    _textWidget("Product Id : ", productId),
-                    _textWidget("Price : ", price),
+                    _textWidget(
+                        "Product Id : ", productId == "" ? "N/A" : productId),
+                    _textWidget("Price : ", "\$ ${price}",),//mainPrice: mainPrice
                     _textWidget("Paid QTY : ", quantity.toString()),
-                    _textWidget("Total : ", total.toStringAsFixed(2)),
+                    _textWidget("Total : ", "\$ ${total}"),
                   ],
                 ),
               ),
@@ -182,19 +188,38 @@ class SelectedItemCard extends StatelessWidget {
     );
   }
 
-  _textWidget(String key, String value) {
+  String convertAmount(num value) {
+    return (value / 100).toStringAsFixed(2);
+  }
+
+  _textWidget(String key, String value,{String mainPrice= ""}) {
     return Row(
       children: [
-        Text(
-          key,
-          style: TextStyles.medium2(
-            color: Colors.grey.shade700,
+        Expanded(
+          child: Text(
+            key,
+            style: TextStyles.medium2(
+              color: Colors.grey.shade700,
+            ),
           ),
         ),
-        Text(
-          value,
-          style: TextStyles.bold2(
-            color: AppColors.primaryColor,
+        Expanded(
+          child: Row(
+            children: [
+              if (mainPrice!= "")
+              Text(
+                mainPrice,
+                style: TextStyles.regular1(
+                  color: AppColors.greyLight,
+                ),
+              ),
+              Text(
+                value,
+                style: TextStyles.bold2(
+                  color: AppColors.primaryColor,
+                ),
+              ),
+            ],
           ),
         )
       ],

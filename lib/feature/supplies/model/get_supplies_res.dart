@@ -1,3 +1,5 @@
+import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
+
 class GetSuppliesRes {
   GetSupplyData? data;
 
@@ -76,6 +78,7 @@ class Supplies {
   String? dentalSuppliersId;
   DentalSupplier? dentalSupplier;
   List<JSupplyDealsSupplies>? jSupplyDealsSupplies;
+  List<SupplyPromotionItems>? supplyPromotionItems;
   Image? docMsds;
   Image? docSpecSheet;
   Image? docBrochure;
@@ -112,6 +115,7 @@ class Supplies {
       this.dentalSuppliersId,
       this.dentalSupplier,
       this.jSupplyDealsSupplies,
+       this.supplyPromotionItems,
       this.productCondition,
       this.supplyCategory,
       this.supplySubCategory,
@@ -205,6 +209,12 @@ class Supplies {
     docWarranty = json['doc_warranty'] != null
         ? new Image.fromJson(json['doc_warranty'])
         : null;
+    if (json['supply_promotion_items'] != null) {
+      supplyPromotionItems = <SupplyPromotionItems>[];
+      json['supply_promotion_items'].forEach((v) {
+        supplyPromotionItems!.add(new SupplyPromotionItems.fromJson(v));
+      });
+    }
 
     sTypename = json['__typename']?.toString();
   }
@@ -273,10 +283,16 @@ class Supplies {
     if (this.docWarranty != null) {
       data['doc_warranty'] = this.docWarranty?.toJson();
     }
+     if (this.supplyPromotionItems != null) {
+      data['supply_promotion_items'] =
+          this.supplyPromotionItems!.map((v) => v.toJson()).toList();
+    }
     data['__typename'] = this.sTypename;
     return data;
   }
 }
+
+
 
 class Image {
   String? url;

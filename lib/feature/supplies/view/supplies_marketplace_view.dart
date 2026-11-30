@@ -62,7 +62,7 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
           backgroundColor: AppColors.whiteColor,
           leading: IconButton(
               onPressed: () {
-                navigationService.goBack();
+                navigationService.pushNamedAndRemoveUntil(RouteList.dashBoard);
               },
               icon: Icon(Icons.arrow_back_ios)),
           actions: [
@@ -75,9 +75,7 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
                   context,
                   MaterialPageRoute(
                     builder: (_) => ProductFilterScreen(
-                      onApply: (result) {
-                       
-                      },
+                      onApply: (result) {},
                     ),
                   ),
                 );
@@ -85,6 +83,13 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
               child:
                   SvgPicture.asset(ImageConst.filter, color: AppColors.black),
             ),
+            if (vm.isFilterApplied)
+              GestureDetector(
+                  onTap: () async {
+                    await vm.resetFilters();
+                    vm.getSuppliers(context);
+                  },
+                  child: Icon(Icons.close, color: AppColors.black)),
             IconButton(
               onPressed: () async {
                 await vm.getSuppliesCart(context);
@@ -138,6 +143,7 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
             final supply = supplies[index];
 
             return ProductCard(
+                promotion: supply.supplyPromotionItems ?? [],
                 product: Product(
                   id: supply.id ?? "",
                   image: supply.image?.firstOrNull?.url ?? "",
@@ -154,6 +160,10 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
                       (supply.supplyVariants?.firstOrNull?.availableStock ??
                               0) >
                           0,
+                  lowStock:
+                      (supply.supplyVariants?.firstOrNull?.availableStock ??
+                              0) <
+                          (supply.minStock ?? 0),
                   quantity: vm.getQuantity(supply.id ?? ""),
                   isSpotOn: true,
                   supplyBrand: supply.supplyBrand?.name ?? "",
@@ -168,7 +178,13 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
                 },
                 isFavourited: vm.checkFavouriteKey(supply.id ?? ""),
                 onIncrease: () {
-                  vm.increaseQuantity(supply.id ?? "");
+                  if ((supply.supplyVariants?.firstOrNull?.availableStock ??
+                          0) !=
+                      vm.getQuantity(supply.id ?? "")) {
+                    vm.increaseQuantity(supply.id ?? "");
+                  } else {
+                    scaffoldMessenger("No stock available");
+                  }
                 },
                 onDecrease: () {
                   vm.decreaseQuantity(supply.id ?? "");
@@ -204,6 +220,7 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
                 onDetailView: () async {
                   print(
                       "Navigating to details view for supply ID: ${supply.id}");
+                  await vm.getSuppliesCart(context);
                   await vm.getSuppliesDetails(context, supply.id ?? "");
                   (supply.supplyVariants?.length ?? 0) > 1
                       ? navigationService

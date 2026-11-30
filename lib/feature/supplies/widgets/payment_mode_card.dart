@@ -195,9 +195,9 @@ Widget _typeNoFields(SuppliesViewModel vm) {
     InputTextField(
       controller: vm.phoneController,
       hintText: "Enter phone",
-      keyboardType: TextInputType.name,
+      keyboardType: TextInputType.number,
       title: "Phone",
-      maxLength: 70,
+      maxLength: 10,
       isRequired: true,
     ),
     SizedBox(height: 6),
@@ -206,7 +206,7 @@ Widget _typeNoFields(SuppliesViewModel vm) {
       hintText: "Enter ABN",
       keyboardType: TextInputType.name,
       title: "ABN",
-      maxLength: 70,
+      maxLength: 10,
     ),
     SizedBox(height: 6),
     InputTextField(

@@ -36,6 +36,7 @@ class ShippingAddressViewModel extends ChangeNotifier {
   final stateController = TextEditingController();
   final countryController = TextEditingController();
   final postcodeController = TextEditingController();
+   final FocusNode locationFocusNode = FocusNode();
 
   void setAddressType(String value) {
     addressType = value;

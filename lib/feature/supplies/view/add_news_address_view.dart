@@ -120,6 +120,7 @@ class AddNewsAddressView extends StatelessWidget with ValidationMixins {
                   ),
                   SizedBox(height: 10),
                   GooglePlaceAutoCompleteTextField(
+                    focusNode: vm.locationFocusNode,
                     textEditingController: vm.locationController,
                     googleAPIKey: ApiConst.staticGoogleAPIKey,
                     inputDecoration: InputDecoration(

@@ -121,9 +121,17 @@ _documentRow(String title, int size, String url, BuildContext context) {
             children: [
               Icon(Icons.picture_as_pdf,
                   size: 20, color: AppColors.primaryColor),
-              Text(title, style: TextStyles.bold2(color: AppColors.black)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.bold2(color: AppColors.black)),
+              ),
+              const SizedBox(width: 8),
               Text("PDF - ${formatFileSize(size)}",
                   style: TextStyles.medium1(color: AppColors.geryColor)),
+              const SizedBox(width: 8),
               Icon(Icons.download, size: 20, color: AppColors.primaryColor),
             ],
           ),

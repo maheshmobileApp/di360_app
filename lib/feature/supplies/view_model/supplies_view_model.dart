@@ -1,5 +1,6 @@
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
 import 'package:di360_flutter/data/local_storage.dart';
+import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
@@ -20,7 +21,6 @@ import 'package:flutter/material.dart';
 
 class SuppliesViewModel extends ChangeNotifier {
   final SuppliesRepoImpl repo = SuppliesRepoImpl();
-
   GetSupplyData? supplyData;
   Supplies? suppliesDetailsData;
   SupplyCartData? suppliesCartData;
@@ -50,6 +50,16 @@ class SuppliesViewModel extends ChangeNotifier {
   final stateController = TextEditingController();
   double? longitude;
   double? latitude;
+  final FocusNode locationFocusNode = FocusNode();
+
+  CheckoutResponse? checkoutResponse;
+
+  bool isFilterApplied = false;
+
+  void setFilterApplied(bool val) {
+    isFilterApplied = val;
+    notifyListeners();
+  }
 
   FavouritesKeysData? favouritesKeysData;
 
@@ -285,7 +295,6 @@ class SuppliesViewModel extends ChangeNotifier {
     };
 
     final res = await repo.getSuppliers(variables);
-    print("Supplies data: $res");
 
     final newItems = res.supplies ?? [];
 
@@ -309,11 +318,11 @@ class SuppliesViewModel extends ChangeNotifier {
     }
 
     await getFavouriteKeys();
+    await getSuppliesCart(context);
 
     notifyListeners();
   }
 
-//add to cart
   Future<void> addToCart(BuildContext context, String supplyId,
       String supplyVariantId, int quantity) async {
     Loaders.circularShowLoader(context);
@@ -326,7 +335,6 @@ class SuppliesViewModel extends ChangeNotifier {
       }
     };
 
-    print("Add to cart variables: $variables");
     final res = await repo.addToCart(variables);
     Loaders.circularHideLoader(context);
   }
@@ -659,7 +667,6 @@ class SuppliesViewModel extends ChangeNotifier {
     final name = await LocalStorage.getStringVal(LocalStorageConst.name);
     Loaders.circularShowLoader(context);
     final variables = {"supplier_id": supplierId};
-    print("****getAccountTowardsSupplier************$variables");
 
     final res = await repo.getAccountTowardsSupplier(variables);
     if (res.supplierAccounts?.isEmpty == true) {
@@ -672,7 +679,6 @@ class SuppliesViewModel extends ChangeNotifier {
       accountNumberController.text =
           accountTowardsSupplier?.supplierAccounts?.first.accountNumber ?? "";
 
-      navigationService.goBack();
       Loaders.circularHideLoader(context);
 
       notifyListeners();
@@ -806,85 +812,78 @@ class SuppliesViewModel extends ChangeNotifier {
   }
 
   Future<bool> addOrder(BuildContext context) async {
-    final email = await LocalStorage.getStringVal(LocalStorageConst.emailId);
-    final name = await LocalStorage.getStringVal(LocalStorageConst.name);
     Loaders.circularShowLoader(context);
     try {
-      print("*********add Order**********");
-
-      final userId = await LocalStorage.getStringVal(LocalStorageConst.userId);
-      final userType = await LocalStorage.getStringVal(LocalStorageConst.type);
       final cartItem = suppliesCartData?.supplyCarts?.firstWhere(
         (item) => _selectedProducts[item.id] ?? false,
         orElse: () => SupplyCarts(),
       );
 
-      final subTotal = cartItem?.supplyVariant?.calaculatedPrice ??
-          0 * (cartItem?.quantity ?? 0);
-      final totalAmount = subTotal + (shippingMethod == "standard" ? 15 : 25);
-
-      final suppliesOrderItems = [
-        for (final cartItem in suppliesCartData?.supplyCarts ?? [])
-          if (_selectedProducts[cartItem.id] ?? false)
-            {
-              "supply_id": cartItem.supplyId,
-              "supply_variant_id": cartItem.supplyVariantId,
-              "price": cartItem.supply.priceType == "inclusive"
-                  ? cartItem.supplyVariant?.sellingPrice ?? 0
-                  : cartItem.supplyVariant?.calaculatedPrice ?? 0,
-              "quantity": cartItem.quantity ?? 0,
-              "free_quantity": 0
-            }
-      ];
-      final variables = {
-        "supplies_orders": {
-          "suppliers_id": cartItem?.supply?.dentalSuppliersId ?? "",
-          "coupon_discount": 0,
-          "sub_total": totalAmount,
-          "total_amount": totalAmount,
-          "tax_amount": 0,
-          "tax_percentage": 0,
-          "delivery_charge": shippingMethod == "standard" ? 15 : 25,
-          "shipping_method":
-              shippingMethod == "standard" ? "STANDARD" : "EXPRESS",
-          "estimated_delivery_in_days": 0,
-          "status": "VERIFICATION_PENDING",
-          "payment_status": "PENDING",
-          "payment_mode": "ACCOUNT_PAY",
-          "billing_address": selectedProfessionalAddress,
-          "shipping_address": selectedProfessionalAddress,
-          "order_notes": "",
-          "requested_delivery_date": null,
-          "role": userType,
-          "user_id": userId,
-          "supplies_order_items": suppliesOrderItems,
-          "billing_type": billingType,
-          "account_pay_details": billingType == "EXISTING"
-              ? {
-                  "payment_mode": "ACCOUNT_PAY",
-                  "clinic_name": compNameController.text,
-                  "company_name": compCompanyNameController.text,
-                  "account_number": accountNumberController.text,
-                  "email": emailController.text,
-                  "new_practice_name": null,
-                  "new_contact_person": null,
-                  "new_phone": null,
-                  "new_abn": null,
-                  "new_billing_address": null,
-                  "new_notes": null
-                }
-              : null,
-          if (billingType == "NEW")
-            "supplier_account_request_id":
-                supplierAccountPractice?.insertSupplierAccountsOne?.id ?? ""
-        }
+      final variablesTwo = {
+        "supplier_id": cartItem?.supply?.dentalSuppliersId ?? "",
+        "cart_item_ids": _selectedCartIds,
+        "address_id": selectedAddressId,
+        "shipping_method":
+            shippingMethod == "standard" ? "STANDARD" : "EXPRESS",
+        "payment_mode": "ACCOUNT_PAY",
+        "expected_total_cents": checkoutResponse?.totalCents,
+        "billing_type": billingType,
+        if (billingType == "NEW")
+          "supplier_account_request_id":
+              supplierAccountData?.insertSupplierAccountRequestsOne?.id ?? "",
+        if (billingType == "EXISTING")
+          "account_pay_details": {
+            "clinic_name": compNameController.text,
+            "company_name": compCompanyNameController.text,
+            "account_number": accountNumberController.text,
+            "email": emailController.text,
+          }
       };
-      print("/////********$variables");
-      final res = await repo.addOrder(variables);
+      final res = await repo.addOrder(variablesTwo);
       return res != null;
     } finally {
       Loaders.circularHideLoader(context);
     }
+  }
+
+  List<String?> _selectedCartIds = [];
+
+  void setCartItemIds(List<String?> ids) {
+    _selectedCartIds = ids;
+    notifyListeners();
+  }
+
+  Future<void> checkoutPreview(
+      BuildContext context, String supplierId, String method) async {
+    Loaders.circularShowLoader(context);
+
+    final cartItems = suppliesCartData?.supplyCarts ?? [];
+    final proceedItems = cartItems.where((item) {
+      return _selectedProducts[item.id!] ?? false;
+    }).toList();
+
+    final cartItemIds = proceedItems.map((item) => item.id).toList();
+
+    setCartItemIds(cartItemIds);
+    print("cartItemIds*********$cartItemIds");
+
+    final variables = {
+      "supplier_id": supplierId,
+      "cart_item_ids": cartItemIds,
+      "shipping_method": method
+    };
+
+    print("preview variables*********$variables");
+    final res = await repo.checkoutPreview(variables);
+    if (res.message == null) {
+      checkoutResponse = res;
+    } else {
+      scaffoldMessenger(res.message!);
+    }
+
+    Loaders.circularHideLoader(context);
+
+    notifyListeners();
   }
 
   bool checkFavouriteKey(String id) {
@@ -1023,7 +1022,7 @@ class SuppliesViewModel extends ChangeNotifier {
       [];
 
   Future<void> applyFilters(BuildContext context) async {
-    print("*******666*******${selectedPromotions.length}");
+    setFilterApplied(true);
     _supplyOffset = 0;
     hasMoreData = true;
     isLoading = true;
@@ -1138,7 +1137,7 @@ class SuppliesViewModel extends ChangeNotifier {
     navigationService.goBack();
   }
 
-  void resetFilters() {
+  Future<void> resetFilters() async {
     filterSearchController.clear();
     selectedBrands.clear();
     selectedCategoryIds.clear();
@@ -1146,6 +1145,7 @@ class SuppliesViewModel extends ChangeNotifier {
     selectedPromotions.clear();
     priceRange = const RangeValues(0, 10000);
     priceSelected = false;
+    setFilterApplied(false);
     notifyListeners();
   }
 }

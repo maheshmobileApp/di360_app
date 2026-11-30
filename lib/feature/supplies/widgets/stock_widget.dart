@@ -1,14 +1,13 @@
+import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:flutter/material.dart';
 
 class StockStatusWidget extends StatelessWidget {
-  final String label;
-  final Color color;
+  final int stock;
 
   const StockStatusWidget({
     super.key,
-    this.label = 'In Stock',
-    this.color = const Color(0xFF009B77),
+    required this.stock,
   });
 
   @override
@@ -19,22 +18,25 @@ class StockStatusWidget extends StatelessWidget {
         Container(
           width: 18,
           height: 18,
+          
           decoration: BoxDecoration(
-            color: color,
+            color: stock == 0 ? AppColors.redColor: AppColors.greenColor,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
-            Icons.check,
+          child: Icon(
+            stock == 0 ? Icons.close: Icons.check,
             color: Colors.white,
             size: 14,
           ),
         ),
         const SizedBox(width: 8),
         Text(
-          label,
-          style: TextStyles.medium2(color: color),
+          stock == 0 ? "Out of stock": "In Stock",
+          style: TextStyles.medium1(color: stock == 0 ? AppColors.redColor: AppColors.greenColor),
         ),
       ],
     );
   }
 }
+
+
