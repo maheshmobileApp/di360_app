@@ -18,6 +18,7 @@ class ProductCard extends StatelessWidget {
   final bool viewOption;
   final bool isFavourited;
   final List<SupplyPromotionItems>? promotion;
+  final String variantId;
 
   const ProductCard(
       {super.key,
@@ -29,10 +30,21 @@ class ProductCard extends StatelessWidget {
       this.onDetailView,
       this.viewOption = false,
       this.isFavourited = false,
-      required this.promotion});
+      required this.promotion,
+      required this.variantId});
 
   @override
   Widget build(BuildContext context) {
+    final offer = promotion
+        ?.firstWhere(
+          (item) =>
+              item.supplyPromotion?.config?.appliesVariantIds
+                      ?.contains(variantId) ==
+                  true &&
+              item.supplyPromotion?.isActive == true,
+          orElse: () => SupplyPromotionItems(),
+        )
+        .supplyPromotion;
     return Padding(
       padding: const EdgeInsets.all(2),
       child: Card(
@@ -251,7 +263,7 @@ class ProductCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Text(
-                      _promoText(promotion ?? []),
+                      _promoText(offer),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.bold1(
@@ -277,12 +289,24 @@ class ProductCard extends StatelessWidget {
   }
 }
 
-String _promoText(List<SupplyPromotionItems>? promo) {
-  final offer = promo?.firstOrNull?.supplyPromotion?.type;
+String _promoText(SupplyPromotion? offerDetails) {
+  final offer = offerDetails?.type;
+  final discount = _getDiscount(offerDetails);
   if (offer == PromotionType.fixedAmountDiscount.value) {
-    return "FLAT \$ 10 OFF";
+    return "FLAT \$ $discount OFF";
   } else if (offer == PromotionType.percentageDiscount.value) {
-    return "UP TO 10 % OFF";
+    return "UP TO $discount % OFF";
   }
   return "10% OFF";
+}
+
+int _getDiscount(SupplyPromotion? offerDetails) {
+  final offer = offerDetails?.type;
+
+  if (offer == PromotionType.fixedAmountDiscount.value) {
+    return offerDetails?.config?.amountOff ?? 0;
+  } else if (offer == PromotionType.percentageDiscount.value) {
+    return offerDetails?.config?.tiers?.firstOrNull?.d ?? 0;
+  } 
+  return 0;
 }

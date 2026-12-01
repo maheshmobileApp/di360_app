@@ -144,6 +144,7 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
 
             return ProductCard(
                 promotion: supply.supplyPromotionItems ?? [],
+                variantId: supply.supplyVariants?.firstOrNull?.id ?? "",
                 product: Product(
                   id: supply.id ?? "",
                   image: supply.image?.firstOrNull?.url ?? "",

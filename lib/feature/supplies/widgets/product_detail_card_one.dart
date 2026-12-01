@@ -6,6 +6,7 @@ import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.da
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
+import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -56,9 +57,9 @@ class ProductDetailCardOne extends StatelessWidget {
                       style: TextStyles.clashSemiBold(fontSize: 18)),
                   _infoDetailColumn(suppliesDetails),
                   _priceInfoCard(suppliesDetails),
-                  if (supplyPromotion?.id != "")
-                  _offerDetailCard(vm.getQuantity(suppliesDetails?.id ?? ""),
-                      suppliesDetails),
+                  if (supplyPromotion != null)
+                    _offerDetailCard(vm.getQuantity(suppliesDetails?.id ?? ""),
+                        suppliesDetails),
                   if ((suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
@@ -194,10 +195,9 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
   final type = supplyPromotion?.type ?? "";
   final discount = supplyPromotion?.config?.tiers?.firstOrNull?.d ?? 0;
   final quantity = supplyPromotion?.config?.tiers?.firstOrNull?.q ?? 0;
-  final isPromotionApplied = supplyPromotion != null;
 
-  final offerApplies = count >= quantity;
-  final offerPriceInt = (amount * (1 - discount / 100)).toInt();
+  final offerApplies = _offerEligiable(type, count, quantity);
+  final offerPriceInt = _offerPrice(type, amount, discount);
   final price = (offerApplies ? offerPriceInt : amount) * count;
   final needCount = quantity - count;
   final savedAmount = (amount - offerPriceInt) * count;
@@ -228,17 +228,15 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
                           : AppColors.greyLight,
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Text(offerApplies ? "PERCENTAGE OFF" : "OFFER",
+                    child: Text(_offerText(type, offerApplies),
                         style: TextStyles.semiBold(
                             color: offerApplies
                                 ? AppColors.whiteColor
                                 : AppColors.black))),
                 SizedBox(width: 4),
                 Expanded(
-                  child: Text(
-                      offerApplies
-                          ? "Buy $quantity+, get $discount% off (applied)"
-                          : "Add $needCount more to unlock: Buy $quantity+, get $discount% off",
+                  child: Text( _offerTextForCard(type, offerApplies, quantity, needCount, discount),
+                      
                       maxLines: 2,
                       style: TextStyles.semiBold(
                           color: offerApplies
@@ -268,10 +266,10 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
                   children: [
                     Text("Total for $count", style: TextStyles.regular2()),
                     if (offerApplies)
-                    Text("\$ ${(amount * count).toStringAsFixed(2)}",
-                        style: TextStyles.regular1(
-                          decoration: TextDecoration.lineThrough,
-                        )),
+                      Text("\$ ${(amount * count).toStringAsFixed(2)}",
+                          style: TextStyles.regular1(
+                            decoration: TextDecoration.lineThrough,
+                          )),
                   ],
                 ),
                 SizedBox(height: 4),
@@ -280,19 +278,19 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
                   children: [
                     Text("\$ ${price.toStringAsFixed(2)}",
                         style: TextStyles.bold4(color: AppColors.primaryColor)),
-                        if (offerApplies)
-                    Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6.0, vertical: 2.0),
-                        decoration: BoxDecoration(
-                          color: AppColors.greenColor.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
-                          border:
-                              Border.all(color: AppColors.greenColor, width: 1),
-                        ),
-                        child: Text(
-                            "You save \$ ${savedAmount.toStringAsFixed(2)}",
-                            style: TextStyles.semiBold())),
+                    if (offerApplies)
+                      Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6.0, vertical: 2.0),
+                          decoration: BoxDecoration(
+                            color: AppColors.greenColor.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                                color: AppColors.greenColor, width: 1),
+                          ),
+                          child: Text(
+                              "You save \$ ${savedAmount.toStringAsFixed(2)}",
+                              style: TextStyles.semiBold())),
                   ],
                 ),
               ],
@@ -430,4 +428,43 @@ _varientText(String title, String value) {
       ],
     ),
   );
+}
+
+bool _offerEligiable(String type, int addQty, int quantity) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return addQty >= quantity;
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return true;
+  }
+  return false;
+}
+
+dynamic _offerPrice(String type, double price, int discount) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return (price * (1 - discount / 100)).toInt();
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return price - discount;
+  }
+
+  return 0.0;
+}
+
+String _offerText(String type, bool offerApplied) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return offerApplied ? "PERCENTAGE OFF" : "OFFER";
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return offerApplied ? "FIXED AMOUNT OFF" : "";
+  }
+  return "";
+}
+
+String _offerTextForCard(String type, bool offerApplied, int quantity, int needCount, int discount) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return offerApplied
+                          ? "Buy $quantity+, get $discount% off (applied)"
+                          : "Add $needCount more to unlock: Buy $quantity+, get $discount% off";
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return offerApplied ? "Fixed Amount Off" : "";
+  }
+  return "";
 }

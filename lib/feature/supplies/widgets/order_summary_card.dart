@@ -112,6 +112,10 @@ _infoDetailColumn(
       Divider(),
       _infoRow("Items (Inc GST)",
           "\$ ${convertAmount(shipping?.subTotalCents ?? 0)}"),
+      if (shipping?.orderDiscountCents != 0 && shipping?.orderDiscountCents != null)
+        _infoRow(
+            "Spend & Save discount)",
+            "- \$ ${convertAmount(shipping?.orderDiscountCents ?? 0)}"),
       _infoRow(
           "Shipping Cost",
           shipping?.deliveryCents != 0

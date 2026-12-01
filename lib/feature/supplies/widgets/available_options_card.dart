@@ -7,6 +7,7 @@ import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart
 import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/feature/supplies/widgets/stock_widget.dart';
+import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart' hide Image;
 import 'package:provider/provider.dart';
 
@@ -96,18 +97,20 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
       : double.tryParse(rawPrice?.toString() ?? '') ?? 0;
   final variantName = variant.title ?? "-";
   final stock = variant.availableStock ?? 0;
-  
+
   final supplyPromotion = suppliesDetails?.supplyPromotionItems
       ?.firstWhere(
         (item) =>
             item.supplyPromotion?.config?.appliesVariantIds
-                ?.contains(variant.id) ==
-            true && item.supplyPromotion?.isActive == true,
+                    ?.contains(variant.id) ==
+                true &&
+            item.supplyPromotion?.isActive == true,
         orElse: () => SupplyPromotionItems(),
       )
       .supplyPromotion;
   final type = supplyPromotion?.type ?? "";
-  final discount = supplyPromotion?.config?.tiers?.firstOrNull?.d ?? 0;
+  final discount = _discount(supplyPromotion);
+
   final quantity = supplyPromotion?.config?.tiers?.firstOrNull?.q ?? 0;
   final isPromotionApplied = supplyPromotion != null;
   final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
@@ -116,8 +119,10 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
   final getVariantCartQty = match?.quantity ?? 0;
 
   final int addQty = vm.getQuantity(variant.id ?? "") + getVariantCartQty;
-  final bool offerEligiable = addQty >= quantity;
-  final double offerPrice = price * (1 - discount / 100);
+  final bool offerEligiable =
+      _offerEligiable(type, addQty, quantity); // addQty >= quantity;
+  final double offerPrice =
+      _offerPrice(type, price, discount); //price * (1 - discount / 100);
 
   return Container(
     margin: const EdgeInsets.symmetric(vertical: 6),
@@ -152,6 +157,7 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       PromotionTag(
+                          supplyPromotion: supplyPromotion,
                           quantity: quantity,
                           type: type,
                           discount: discount,
@@ -161,7 +167,8 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
                 _varientText("Code", ""),
                 _varientText("Variant", variantName),
                 _varientText("Price",
-                    "\$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",price: offerEligiable? price: 0.0),
+                    "\$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",
+                    price: offerEligiable ? price : 0.0),
                 _varientText("Total",
                     "\$ ${((offerEligiable ? offerPrice : price) * vm.getQuantity(variant.id ?? "")).toStringAsFixed(2)}"),
                 _quantityCard(vm, variant),
@@ -307,16 +314,48 @@ _varientText(String title, String value, {double price = 0.0}) {
                 style: TextStyles.bold2(),
               ),
               if (price != 0.0)
-              Text(
-                " \$ ${price.toStringAsFixed(2)}",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyles.regular1(color: AppColors.primaryColor, decoration: TextDecoration.lineThrough),
-              )
+                Text(
+                  " \$ ${price.toStringAsFixed(2)}",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.regular1(
+                      color: AppColors.primaryColor,
+                      decoration: TextDecoration.lineThrough),
+                )
             ],
           ),
         ),
       ],
     ),
   );
+}
+
+bool _offerEligiable(String type, int addQty, int quantity) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return addQty >= quantity;
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return true;
+  }
+  return false;
+}
+
+double _offerPrice(String type, double price, int discount) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return price * (1 - discount / 100);
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return price - discount;
+  }
+
+  return 0.0;
+}
+
+int _discount(SupplyPromotion? supplyPromotion) {
+  final type = supplyPromotion?.type ?? "";
+  if (type == PromotionType.percentageDiscount.value) {
+    return supplyPromotion?.config?.tiers?.firstOrNull?.d ?? 0;
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return supplyPromotion?.config?.amountOff ?? 0;
+  } else {
+    return 0;
+  }
 }

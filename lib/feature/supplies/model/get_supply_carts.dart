@@ -108,7 +108,7 @@ class SupplyCarts {
     }
     data['supply_variant_id'] = this.supplyVariantId;
     data['supply_promotion_id'] = this.supplyPromotionId;
-   /* if (this.supplyCartFreeItems != null) {
+    /* if (this.supplyCartFreeItems != null) {
       data['supply_cart_free_items'] =
           this.supplyCartFreeItems!.map((v) => v.toJson()).toList();
     }*/
@@ -290,7 +290,7 @@ class SupplyPromotion {
     startDate = json['start_date'];
     endDate = json['end_date'];
     usedCount = json['used_count'];
-    
+
     sTypename = json['__typename'];
   }
 
@@ -309,7 +309,7 @@ class SupplyPromotion {
     data['start_date'] = this.startDate;
     data['end_date'] = this.endDate;
     data['used_count'] = this.usedCount;
-   /* if (this.supplyPromotionItems != null) {
+    /* if (this.supplyPromotionItems != null) {
       data['supply_promotion_items'] =
           this.supplyPromotionItems!.map((v) => v.toJson()).toList();
     }*/
@@ -322,8 +322,22 @@ class Config {
   String? scope;
   List<Tiers>? tiers;
   List<String>? appliesVariantIds;
+  String? applyTo;
+  int? minSpend;
+  int? amountOff;
+  String? freeSkuType;
+  String? freeProductId;
 
-  Config({this.scope, this.tiers, this.appliesVariantIds});
+  Config({
+    this.scope,
+    this.tiers,
+    this.appliesVariantIds,
+    this.applyTo,
+    this.minSpend,
+    this.amountOff,
+    this.freeSkuType,
+    this.freeProductId,
+  });
 
   Config.fromJson(Map<String, dynamic> json) {
     scope = json['scope'];
@@ -333,6 +347,11 @@ class Config {
         tiers!.add(new Tiers.fromJson(v));
       });
     }
+    applyTo = json['apply_to'];
+    minSpend = json['min_spend'];
+    amountOff = json['amount_off'];
+    freeSkuType = json['free_sku_type'];
+    freeProductId = json['free_product_id'];
     appliesVariantIds = json['applies_variant_ids'].cast<String>();
   }
 
@@ -342,6 +361,11 @@ class Config {
     if (this.tiers != null) {
       data['tiers'] = this.tiers!.map((v) => v.toJson()).toList();
     }
+     data['apply_to'] = this.applyTo;
+    data['min_spend'] = this.minSpend;
+    data['amount_off'] = this.amountOff;
+    data['free_sku_type'] = this.freeSkuType;
+    data['free_product_id'] = this.freeProductId;
     data['applies_variant_ids'] = this.appliesVariantIds;
     return data;
   }
