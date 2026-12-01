@@ -10,6 +10,7 @@ class PromotionTag extends StatelessWidget {
   final int quantity;
   final String type;
   final int addQty;
+  final Tiers? nextTier;
 
   const PromotionTag({
     super.key,
@@ -18,40 +19,94 @@ class PromotionTag extends StatelessWidget {
     required this.type,
     required this.discount,
     required this.addQty,
+    this.nextTier,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bool offerEligiable = type == PromotionType.percentageDiscount.value
-        ? addQty >= quantity
-        : type == PromotionType.fixedAmountDiscount.value
-            ? true
-            : false;
+    final bool offerEligiable = discount > 0;
     final applyTo = supplyPromotion?.config?.applyTo ?? "";
-    return Container(
-      decoration: BoxDecoration(
-        color: offerEligiable ? AppColors.greenColor : AppColors.geryColor,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(2.0),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              offerEligiable ? Icons.check : Icons.local_offer,
-              color: Colors.white,
-              size: 14,
+    final tiers = supplyPromotion?.config?.tiers ?? [];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Current applied tier tag
+        Container(
+          decoration: BoxDecoration(
+            color: offerEligiable ? AppColors.greenColor : AppColors.geryColor,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  offerEligiable ? Icons.check : Icons.local_offer,
+                  color: Colors.white,
+                  size: 14,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    _getDiscountText(
+                        discount, quantity, type, offerEligiable, applyTo),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.medium1(color: AppColors.whiteColor),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 4),
-            Text(
-              _getDiscountText(
-                  discount, quantity, type, offerEligiable, applyTo),
-              style: TextStyles.medium1(color: AppColors.whiteColor),
-            ),
-          ],
+          ),
         ),
-      ),
+        // Next tier hint
+        if (nextTier != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            "Add ${(nextTier!.q ?? 0) - addQty} more for ${nextTier!.d}% off",
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyles.medium1(color: AppColors.primaryColor),
+          ),
+        ],
+        // All tiers summary (only when multiple tiers)
+        if (tiers.length > 1) ...[
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: tiers.map((tier) {
+              final isActive = addQty >= (tier.q ?? 0);
+              return Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? AppColors.greenColor.withOpacity(0.15)
+                      : AppColors.geryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(
+                    color:
+                        isActive ? AppColors.greenColor : AppColors.geryColor,
+                  ),
+                ),
+                child: Text(
+                  "${tier.q}+ → ${tier.d}% off",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.medium1(
+                      color: isActive
+                          ? AppColors.greenColor
+                          : AppColors.geryColor),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -59,7 +114,9 @@ class PromotionTag extends StatelessWidget {
 String _getDiscountText(
     int discount, int quantity, String type, bool applied, String applyTo) {
   if (type == PromotionType.percentageDiscount.value) {
-    return "Buy $quantity+ , get $discount% off ${applied ? ",Applied" : ""}";
+    return applied
+        ? "$discount% off applied"
+        : "Buy $quantity+ get $discount% off";
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return "\$$discount off $applyTo, Applied";
   }

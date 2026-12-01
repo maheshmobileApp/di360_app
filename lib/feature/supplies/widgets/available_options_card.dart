@@ -25,11 +25,39 @@ class AvailableOptionsCard extends StatelessWidget {
     final variants = suppliesDetails?.supplyVariants ?? <SupplyVariants>[];
     final vm = context.watch<SuppliesViewModel>();
     final total = variants.fold<double>(0, (sum, variant) {
-      final rawPrice = variant.sellingPrice ?? variant.calaculatedPrice;
+      final priceType = suppliesDetails?.priceType ?? "";
+      final rawPrice = priceType == "exclusive"
+          ? variant.calaculatedPrice
+          : variant.sellingPrice;
       final price = rawPrice is num
           ? rawPrice.toDouble()
-          : double.tryParse(rawPrice?.toString() ?? '') ?? 0;
-      return sum + price * vm.getQuantity(variant.id ?? '');
+          : double.tryParse(rawPrice?.toString() ?? '') ?? 0.0;
+      final qty = vm.getQuantity(variant.id ?? '');
+      final cartQty = (vm.suppliesCartData?.supplyCarts ?? [])
+              .where((a) => a.supplyVariantId == variant.id)
+              .firstOrNull
+              ?.quantity ??
+          0;
+      final addQty = qty + cartQty;
+      final promotion = suppliesDetails?.supplyPromotionItems
+          ?.firstWhere(
+            (item) =>
+                item.supplyPromotion?.config?.appliesVariantIds
+                        ?.contains(variant.id) ==
+                    true &&
+                item.supplyPromotion?.isActive == true,
+            orElse: () => SupplyPromotionItems(),
+          )
+          .supplyPromotion;
+      final tiers = promotion?.config?.tiers ?? [];
+      final matchedTier = tiers.where((t) => (t.q ?? 0) <= addQty).fold<Tiers?>(
+          null,
+          (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+      final type = promotion?.type ?? "";
+      final effectivePrice = _offerEligiable(type, matchedTier)
+          ? _offerPrice(type, price, _discount(type, matchedTier, promotion))
+          : price;
+      return sum + effectivePrice * qty;
     });
 
     return Padding(
@@ -109,9 +137,6 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
       )
       .supplyPromotion;
   final type = supplyPromotion?.type ?? "";
-  final discount = _discount(supplyPromotion);
-
-  final quantity = supplyPromotion?.config?.tiers?.firstOrNull?.q ?? 0;
   final isPromotionApplied = supplyPromotion != null;
   final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
   final match =
@@ -119,10 +144,20 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
   final getVariantCartQty = match?.quantity ?? 0;
 
   final int addQty = vm.getQuantity(variant.id ?? "") + getVariantCartQty;
-  final bool offerEligiable =
-      _offerEligiable(type, addQty, quantity); // addQty >= quantity;
-  final double offerPrice =
-      _offerPrice(type, price, discount); //price * (1 - discount / 100);
+
+  // Find best matching tier: highest tier whose q <= addQty
+  final tiers = supplyPromotion?.config?.tiers ?? [];
+  final matchedTier = tiers.where((t) => (t.q ?? 0) <= addQty).fold<Tiers?>(
+      null, (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+
+  // Next tier (to show progress towards next discount)
+  final nextTier = tiers.where((t) => (t.q ?? 0) > addQty).fold<Tiers?>(
+      null, (next, t) => next == null || (t.q ?? 0) < (next.q ?? 0) ? t : next);
+
+  final int quantity = matchedTier?.q ?? (tiers.firstOrNull?.q ?? 0);
+  final int discount = _discount(type, matchedTier, supplyPromotion);
+  final bool offerEligiable = _offerEligiable(type, matchedTier);
+  final double offerPrice = _offerPrice(type, price, discount);
 
   return Container(
     margin: const EdgeInsets.symmetric(vertical: 6),
@@ -153,17 +188,13 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (isPromotionApplied)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      PromotionTag(
-                          supplyPromotion: supplyPromotion,
-                          quantity: quantity,
-                          type: type,
-                          discount: discount,
-                          addQty: vm.getQuantity(variant.id ?? "")),
-                    ],
-                  ),
+                  PromotionTag(
+                      supplyPromotion: supplyPromotion,
+                      quantity: quantity,
+                      type: type,
+                      discount: discount,
+                      addQty: vm.getQuantity(variant.id ?? ""),
+                      nextTier: nextTier),
                 _varientText("Code", ""),
                 _varientText("Variant", variantName),
                 _varientText("Price",
@@ -330,12 +361,10 @@ _varientText(String title, String value, {double price = 0.0}) {
   );
 }
 
-bool _offerEligiable(String type, int addQty, int quantity) {
-  if (type == PromotionType.percentageDiscount.value) {
-    return addQty >= quantity;
-  } else if (type == PromotionType.fixedAmountDiscount.value) {
-    return true;
-  }
+bool _offerEligiable(String type, Tiers? matchedTier) {
+ 
+  if (type == PromotionType.percentageDiscount.value && matchedTier != null) return true;
+  if (type == PromotionType.fixedAmountDiscount.value) return true;
   return false;
 }
 
@@ -345,17 +374,15 @@ double _offerPrice(String type, double price, int discount) {
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
   }
-
-  return 0.0;
+  return price;
 }
 
-int _discount(SupplyPromotion? supplyPromotion) {
-  final type = supplyPromotion?.type ?? "";
+int _discount(
+    String type, Tiers? matchedTier, SupplyPromotion? supplyPromotion) {
   if (type == PromotionType.percentageDiscount.value) {
-    return supplyPromotion?.config?.tiers?.firstOrNull?.d ?? 0;
+    return matchedTier?.d ?? 0;
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return supplyPromotion?.config?.amountOff ?? 0;
-  } else {
-    return 0;
   }
+  return 0;
 }

@@ -2,7 +2,9 @@ import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
+import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
+import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart';
 
 class ProductCartCard extends StatelessWidget {
@@ -41,21 +43,42 @@ class ProductCartCard extends StatelessWidget {
     final suppliesDetails = item.supply;
     final variant = item.supplyVariant;
     final priceType = suppliesDetails?.priceType ?? "";
-    final price = priceType == "exclusive"
+    final rawPrice = priceType == "exclusive"
         ? variant?.calaculatedPrice
         : variant?.sellingPrice;
-   
+    final price = rawPrice is num
+        ? rawPrice.toDouble()
+        : double.tryParse(rawPrice?.toString() ?? '') ?? 0.0;
+
     final totalQty = item.quantity ?? 0;
-    
-    final discount = suppliesDetails?.supplyPromotionItems?.firstOrNull
-            ?.supplyPromotion?.config?.tiers?.firstOrNull?.d ??
-        0;
-    final offerQuantity = suppliesDetails?.supplyPromotionItems?.firstOrNull
-            ?.supplyPromotion?.config?.tiers?.firstOrNull?.q ??
-        0;
-    final offerEligiable = totalQty >= offerQuantity;
-    final double offerPrice = price * (1 - discount / 100);
-    final total = offerEligiable ? (offerPrice * totalQty) :  (price  * totalQty) ;
+
+    final supplyPromotion = suppliesDetails?.supplyPromotionItems
+        ?.firstWhere(
+          (p) =>
+              p.supplyPromotion?.config?.appliesVariantIds
+                      ?.contains(variant?.id) ==
+                  true &&
+              p.supplyPromotion?.isActive == true,
+          orElse: () => SupplyPromotionItems(),
+        )
+        .supplyPromotion;
+
+    final type = supplyPromotion?.type ?? "";
+    final tiers = supplyPromotion?.config?.tiers ?? [];
+
+    final matchedTier = tiers
+        .where((t) => (t.q ?? 0) <= totalQty)
+        .fold<Tiers?>(null, (best, t) =>
+            best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+    final nextTier = tiers
+        .where((t) => (t.q ?? 0) > totalQty)
+        .fold<Tiers?>(null, (best, t) =>
+            best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
+
+    final offerEligiable = _offerEligiable(type, matchedTier);
+    final discount = _discount(type, matchedTier, supplyPromotion);
+    final double offerPrice = _offerPrice(type, price, discount);
+    final total = offerEligiable ? (offerPrice * totalQty) : (price * totalQty);
 
     return Card(
       elevation: 2,
@@ -126,19 +149,28 @@ class ProductCartCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        "Price : \$ ${offerEligiable ? offerPrice.toStringAsFixed(2): price.toStringAsFixed(2)}",
+                        "Price : \$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",
                         style: TextStyles.medium2(
                           color: Colors.green,
                         ),
                       ),
                       if (offerEligiable)
-                      Text(
-                        "\$ ${price.toStringAsFixed(2)}",
-                        style: TextStyles.regular1(
-                          color: AppColors.primaryColor,
-                          decoration: TextDecoration.lineThrough,
+                        Text(
+                          "\$ ${price.toStringAsFixed(2)}",
+                          style: TextStyles.regular1(
+                            color: AppColors.primaryColor,
+                            decoration: TextDecoration.lineThrough,
+                          ),
                         ),
-                      ),
+                      if (tiers.isNotEmpty)
+                        PromotionTag(
+                          supplyPromotion: supplyPromotion,
+                          discount: discount,
+                          quantity: matchedTier?.q ?? 0,
+                          type: type,
+                          addQty: totalQty,
+                          nextTier: nextTier,
+                        ),
                     ],
                   ),
                 ),
@@ -218,4 +250,28 @@ class ProductCartCard extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _offerEligiable(String type, Tiers? matchedTier) {
+  if (type == PromotionType.percentageDiscount.value && matchedTier != null) return true;
+  if (type == PromotionType.fixedAmountDiscount.value) return true;
+  return false;
+}
+
+double _offerPrice(String type, double price, int discount) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return price * (1 - discount / 100);
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return price - discount;
+  }
+  return price;
+}
+
+int _discount(String type, Tiers? matchedTier, SupplyPromotion? supplyPromotion) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return matchedTier?.d ?? 0;
+  } else if (type == PromotionType.fixedAmountDiscount.value) {
+    return supplyPromotion?.config?.amountOff ?? 0;
+  }
+  return 0;
 }

@@ -21,16 +21,29 @@ class ProductDetailCardOne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
+    final variantId = suppliesDetails?.supplyVariants?.firstOrNull?.id ?? "";
     final supplyPromotion = suppliesDetails?.supplyPromotionItems
         ?.firstWhere(
           (item) =>
               item.supplyPromotion?.config?.appliesVariantIds
-                      ?.contains(suppliesDetails?.id ?? "") ==
+                      ?.contains(variantId) ==
                   true &&
               item.supplyPromotion?.isActive == true,
           orElse: () => SupplyPromotionItems(),
         )
         .supplyPromotion;
+    final basePrice = suppliesDetails?.priceType == "exclusive"
+        ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice ?? 0.0
+        : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice ?? 0.0;
+    final count = vm.getQuantity(suppliesDetails?.id ?? "");
+    final tiers = supplyPromotion?.config?.tiers ?? [];
+    final matchedTier = tiers
+        .where((t) => (t.q ?? 0) <= count)
+        .fold<Tiers?>(null, (best, t) =>
+            best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+    final type = supplyPromotion?.type ?? "";
+    final offerApplies = _offerEligiable(type, matchedTier);
+    final offerPrice = offerApplies ? _offerPrice(type, basePrice, matchedTier) : basePrice;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
       child: Container(
@@ -56,10 +69,9 @@ class ProductDetailCardOne extends StatelessWidget {
                   Text(suppliesDetails?.name ?? '',
                       style: TextStyles.clashSemiBold(fontSize: 18)),
                   _infoDetailColumn(suppliesDetails),
-                  _priceInfoCard(suppliesDetails),
+                  _priceInfoCard(basePrice, offerApplies ? offerPrice : null, suppliesDetails),
                   if (supplyPromotion != null)
-                    _offerDetailCard(vm.getQuantity(suppliesDetails?.id ?? ""),
-                        suppliesDetails),
+                    _offerDetailCard(count, suppliesDetails),
                   if ((suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
@@ -193,14 +205,22 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
       )
       .supplyPromotion;
   final type = supplyPromotion?.type ?? "";
-  final discount = supplyPromotion?.config?.tiers?.firstOrNull?.d ?? 0;
-  final quantity = supplyPromotion?.config?.tiers?.firstOrNull?.q ?? 0;
+  final tiers = supplyPromotion?.config?.tiers ?? [];
 
-  final offerApplies = _offerEligiable(type, count, quantity);
-  final offerPriceInt = _offerPrice(type, amount, discount);
-  final price = (offerApplies ? offerPriceInt : amount) * count;
-  final needCount = quantity - count;
-  final savedAmount = (amount - offerPriceInt) * count;
+  final matchedTier = tiers
+      .where((t) => (t.q ?? 0) <= count)
+      .fold<Tiers?>(null, (best, t) =>
+          best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+  final nextTier = tiers
+      .where((t) => (t.q ?? 0) > count)
+      .fold<Tiers?>(null, (best, t) =>
+          best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
+
+  final offerApplies = _offerEligiable(type, matchedTier);
+  final offerPriceVal = _offerPrice(type, amount, matchedTier);
+  final price = (offerApplies ? offerPriceVal : amount) * count;
+  final needCount = (nextTier?.q ?? 0) - count;
+  final savedAmount = (amount - offerPriceVal) * count;
 
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -217,37 +237,44 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 6.0, vertical: 2.0),
-                    decoration: BoxDecoration(
-                      color: offerApplies
-                          ? AppColors.greenColor.withValues(alpha: 1)
-                          : AppColors.greyLight,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(_offerText(type, offerApplies),
-                        style: TextStyles.semiBold(
-                            color: offerApplies
-                                ? AppColors.whiteColor
-                                : AppColors.black))),
-                SizedBox(width: 4),
-                Expanded(
-                  child: Text( _offerTextForCard(type, offerApplies, quantity, needCount, discount),
-                      
-                      maxLines: 2,
-                      style: TextStyles.semiBold(
+                Row(
+                  children: [
+                    Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6.0, vertical: 2.0),
+                        decoration: BoxDecoration(
                           color: offerApplies
-                              ? AppColors.greenColor
-                              : AppColors.black)),
-                )
+                              ? AppColors.greenColor.withValues(alpha: 1)
+                              : AppColors.greyLight,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(_offerText(type, offerApplies),
+                            style: TextStyles.semiBold(
+                                color: offerApplies
+                                    ? AppColors.whiteColor
+                                    : AppColors.black))),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                          _offerTextForCard(type, offerApplies,
+                              matchedTier?.q ?? tiers.firstOrNull?.q ?? 0, needCount, matchedTier?.d ?? tiers.firstOrNull?.d ?? 0),
+                          maxLines: 2,
+                          style: TextStyles.semiBold(
+                              color: offerApplies
+                                  ? AppColors.greenColor
+                                  : AppColors.black)),
+                    )
+                  ],
+                ),
+              
               ],
             ),
           ),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
@@ -272,7 +299,7 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
                           )),
                   ],
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -330,7 +357,9 @@ _quantityCard(SuppliesViewModel vm, String supplyId) {
   ]);
 }
 
-_priceInfoCard(Supplies? suppliesDetails) {
+_priceInfoCard(double basePrice, double? offerPrice, Supplies? suppliesDetails) {
+  final displayPrice = offerPrice ?? basePrice;
+  final offerApplies = offerPrice != null;
   return Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
@@ -342,10 +371,20 @@ _priceInfoCard(Supplies? suppliesDetails) {
           Row(
             children: [
               Text(
-                "\$ ${suppliesDetails?.priceType == "exclusive" ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice?.toStringAsFixed(2) ?? "" : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice?.toStringAsFixed(2) ?? ""}",
+                "\$ ${displayPrice.toStringAsFixed(2)}",
                 style: TextStyles.semiBold(
                     fontSize: 20, color: AppColors.primaryColor),
               ),
+              if (offerApplies) ...[
+                const SizedBox(width: 6),
+                Text(
+                  "\$ ${basePrice.toStringAsFixed(2)}",
+                  style: TextStyles.regular1(
+                      decoration: TextDecoration.lineThrough,
+                      fontSize: 14,
+                      color: AppColors.black.withOpacity(0.5)),
+                ),
+              ],
               Text(" / Piece",
                   style: TextStyles.medium2(color: Colors.grey.shade700)),
             ],
@@ -430,23 +469,23 @@ _varientText(String title, String value) {
   );
 }
 
-bool _offerEligiable(String type, int addQty, int quantity) {
+bool _offerEligiable(String type, Tiers? matchedTier) {
   if (type == PromotionType.percentageDiscount.value) {
-    return addQty >= quantity;
+    return matchedTier != null;
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return true;
   }
   return false;
 }
 
-dynamic _offerPrice(String type, double price, int discount) {
+double _offerPrice(String type, double price, Tiers? matchedTier) {
+  final discount = matchedTier?.d ?? 0;
   if (type == PromotionType.percentageDiscount.value) {
-    return (price * (1 - discount / 100)).toInt();
+    return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
   }
-
-  return 0.0;
+  return price;
 }
 
 String _offerText(String type, bool offerApplied) {
@@ -461,8 +500,8 @@ String _offerText(String type, bool offerApplied) {
 String _offerTextForCard(String type, bool offerApplied, int quantity, int needCount, int discount) {
   if (type == PromotionType.percentageDiscount.value) {
     return offerApplied
-                          ? "Buy $quantity+, get $discount% off (applied)"
-                          : "Add $needCount more to unlock: Buy $quantity+, get $discount% off";
+        ? "Buy $quantity+, get $discount% off (applied)"
+        : "Add $needCount more to unlock: Buy $quantity+, get $discount% off";
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return offerApplied ? "Fixed Amount Off" : "";
   }

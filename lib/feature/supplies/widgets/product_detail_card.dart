@@ -43,83 +43,6 @@ class ProductDetailCard extends StatelessWidget {
                       style: TextStyles.clashSemiBold(fontSize: 18)),
                   _infoDetailColumn(suppliesDetails),
                   _priceInfoCard(suppliesDetails),
-                  /*_quantityCard(vm, suppliesDetails?.id ?? ""),
-                  SizedBox(height: 8),
-                  AppButton(
-                    height: 40,
-                    title: "Add to Cart",
-                    prefixIcon: Icons.shopping_cart,
-                    onPressed: () async {
-                      final supplyId = suppliesDetails?.id ?? "";
-                      final variantId =
-                          suppliesDetails?.supplyVariants?.firstOrNull?.id ??
-                              "";
-                      final quantity = vm.getQuantity(supplyId);
-
-                      final cartItem = vm.getCartItemBySupplyId(supplyId);
-
-                      if (cartItem != null) {
-                        await vm.increaseQuantityById(
-                          context,
-                          cartItem.id ?? "",
-                          quantity,
-                        );
-                      } else {
-                        await vm.addToCart(
-                          context,
-                          supplyId,
-                          variantId,
-                          quantity,
-                        );
-                      }
-
-                      vm.resetQuantity(supplyId);
-                      vm.getSuppliesCart(context);
-                    },
-                  ),
-                  SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppButton(
-                          height: 40,
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-                          title: "Add to Wishlist",
-                          fontSize: 12,
-                          prefixIcon: Icons.favorite,
-                          backgroundColor: Colors.white,
-                          borderColor: Colors.red.shade300,
-                          textColor: Colors.red,
-                          iconColor: Colors.red,
-                          onPressed: () {},
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: AppButton(
-                          height: 40,
-                          title: "Save for Later",
-                          fontSize: 12,
-                          prefixIcon: Icons.bookmark_border,
-                          backgroundColor: Colors.white,
-                          borderColor: Colors.grey.shade300,
-                          textColor: Colors.black87,
-                          iconColor: Colors.black87,
-                          onPressed: () {},
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      _iconWithText(Icons.mail_outlined, "Send Enquiry"),
-                      SizedBox(width: 10),
-                      _iconWithText(Icons.share, "Share Product Link"),
-                    ],
-                  ),*/
                 ]),
           )),
     );
@@ -156,8 +79,16 @@ _quantityCard(SuppliesViewModel vm, String supplyId) {
 
 _priceInfoCard(Supplies? suppliesDetails) {
   final priceType = suppliesDetails?.priceType ?? "";
-  final first = priceType == "exclusive"?suppliesDetails?.supplyVariants?.last.calaculatedPrice: suppliesDetails?.supplyVariants?.last.sellingPrice;
-  final last =  priceType == "exclusive"?suppliesDetails?.supplyVariants?.first.calaculatedPrice: suppliesDetails?.supplyVariants?.first.sellingPrice;
+  final prices = (suppliesDetails?.supplyVariants ?? [])
+      .map((v) {
+        final raw = priceType == "exclusive" ? v.calaculatedPrice : v.sellingPrice;
+        return raw is num ? raw.toDouble() : double.tryParse(raw?.toString() ?? '') ?? 0.0;
+      })
+      .where((p) => p > 0)
+      .toList();
+  if (prices.isEmpty) return const SizedBox.shrink();
+  final minPrice = prices.reduce((a, b) => a < b ? a : b);
+  final maxPrice = prices.reduce((a, b) => a > b ? a : b);
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -165,7 +96,7 @@ _priceInfoCard(Supplies? suppliesDetails) {
         height: 6,
       ),
       Text(
-        "\$ ${first.toStringAsFixed(2)} - \$ ${last.toStringAsFixed(2)}",
+        "\$ ${minPrice.toStringAsFixed(2)} - \$ ${maxPrice.toStringAsFixed(2)}",
         style: TextStyles.semiBold(fontSize: 20, color: AppColors.primaryColor),
       ),
       Text("Price varies by selected size",

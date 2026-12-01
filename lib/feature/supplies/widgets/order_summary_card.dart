@@ -3,6 +3,7 @@ import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
+import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -157,16 +158,14 @@ _appliedPromotions(List<Lines>? lines) {
             height: 4,
           ),
           ...listOfPromotions.map((line) {
-            final hasDiscount = (line.itemDiscountCents ?? 0) > 0;
-            final discountPercent = hasDiscount
-                ? ((line.itemDiscountCents ?? 0) / (line.grossCents ?? 1) * 100)
-                    .round()
-                : 0;
+            final discountType = line.promotionType ?? '';
+            final discountText = _discountText(discountType, line.itemDiscountCents ?? 0, quantity: line.quantity ?? 1, grossCents: line.grossCents);
+           
             return Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 Text(
-                  "$discountPercent% discount applied",
+                  discountText,
                   style: TextStyles.medium2(color: AppColors.black),
                 ),
               ],
@@ -176,6 +175,25 @@ _appliedPromotions(List<Lines>? lines) {
       ),
     ),
   );
+}
+
+String _discountText(
+  String discountType,
+  int discountCents, {
+  int quantity = 1,
+  int? grossCents,
+}) {
+  if (discountType == PromotionType.percentageDiscount.value) {
+    if (grossCents == null || grossCents == 0) return "";
+
+    final percentage = (discountCents / grossCents) * 100;
+    return "${percentage.toStringAsFixed(0)}% discount applied";
+  } else if (discountType == PromotionType.fixedAmountDiscount.value) {
+    final perUnitDiscount = discountCents ~/ quantity;
+    return "\$${convertAmount(perUnitDiscount)} discount applied";
+  }
+
+  return "";
 }
 
 _shippingMethod(SuppliesViewModel vm, int itemsCount,
