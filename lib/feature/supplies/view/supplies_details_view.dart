@@ -1,5 +1,6 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/documents_card.dart';
@@ -56,6 +57,35 @@ class _SuppliesDetailsViewState extends State<SuppliesDetailsView> {
       backgroundColor: AppColors.whiteColor,
       appBar: AppBar(
           backgroundColor: AppColors.whiteColor,
+          actions: [IconButton(
+              onPressed: () async {
+                await vm.getSuppliesCart(context);
+                vm.clearSelectedSuppliersAndProducts();
+                navigationService.navigateTo(RouteList.suppliesCartView);
+              },
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(Icons.shopping_cart),
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: CircleAvatar(
+                      radius: 9,
+                      backgroundColor: AppColors.primaryColor,
+                      child: Text(
+                        '${vm.suppliesCartData?.supplyCarts?.length ?? 0}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  )
+                ],
+              ),
+            ),],
           leading: IconButton(
               onPressed: () {
                 navigationService.goBack();

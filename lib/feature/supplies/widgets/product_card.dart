@@ -292,13 +292,15 @@ class ProductCard extends StatelessWidget {
 String _promoText(SupplyPromotion? offerDetails) {
   final offer = offerDetails?.type;
   final discount = _getDiscount(offerDetails);
+  final count = offerDetails?.config?.tiers?.firstOrNull?.buyQty ?? 0;
   if (offer == PromotionType.fixedAmountDiscount.value) {
     return "FLAT \$ $discount OFF";
   } else if (offer == PromotionType.percentageDiscount.value) {
     return "UP TO $discount % OFF";
-  } else if (offer == PromotionType.bulkAndVolumeDiscount.value){
+  } else if (offer == PromotionType.bulkAndVolumeDiscount.value) {
     return "BULK BUY - UP TO $discount % OFF";
-
+  } else if (offer == PromotionType.buyXGetYOff.value) {
+    return "BUY $count GET $discount% OFF";
   }
   return "";
 }
@@ -312,6 +314,8 @@ int _getDiscount(SupplyPromotion? offerDetails) {
     return offerDetails?.config?.tiers?.firstOrNull?.d ?? 0;
   } else if (offer == PromotionType.bulkAndVolumeDiscount.value) {
     return offerDetails?.config?.tiers?.firstOrNull?.d ?? 0;
+  } else if (offer == PromotionType.buyXGetYOff.value) {
+    return offerDetails?.config?.tiers?.firstOrNull?.discountPct ?? 0;
   }
   return 0;
 }

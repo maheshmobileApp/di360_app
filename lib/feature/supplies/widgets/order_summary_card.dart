@@ -198,6 +198,11 @@ String _discountText(
 
     final percentage = (discountCents / grossCents) * 100;
     return "${percentage.toStringAsFixed(0)}% volume discount applied";
+  } else if (discountType == PromotionType.buyXGetYOff.value) {
+    if (grossCents == null || grossCents == 0) return "";
+
+    final percentage = (discountCents / grossCents) * 100;
+    return "${percentage.toStringAsFixed(0)}% off $quantity units";
   }
 
   return "";

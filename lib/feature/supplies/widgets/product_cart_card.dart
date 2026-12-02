@@ -70,13 +70,18 @@ class ProductCartCard extends StatelessWidget {
         .where((t) => (t.q ?? 0) <= totalQty)
         .fold<Tiers?>(null, (best, t) =>
             best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+    final matchedTierBuyXGetYPer = tiers
+        .where((t) => (t.buyQty ?? 0) <= totalQty)
+        .fold<Tiers?>(null, (best, t) =>
+            best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0) ? t : best);
     final nextTier = tiers
         .where((t) => (t.q ?? 0) > totalQty)
         .fold<Tiers?>(null, (best, t) =>
             best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
+    final finalTier = type == PromotionType.buyXGetYOff.value ? matchedTierBuyXGetYPer : matchedTier;
 
-    final offerEligiable = _offerEligiable(type, matchedTier);
-    final discount = _discount(type, matchedTier, supplyPromotion);
+    final offerEligiable = _offerEligiable(type, finalTier);
+    final discount = _discount(type, finalTier, supplyPromotion);
     final double offerPrice = _offerPrice(type, price, discount);
     final total = offerEligiable ? (offerPrice * totalQty) : (price * totalQty);
 
@@ -256,17 +261,18 @@ bool _offerEligiable(String type, Tiers? matchedTier) {
   if (type == PromotionType.percentageDiscount.value && matchedTier != null) return true;
   if (type == PromotionType.fixedAmountDiscount.value) return true;
   if (type == PromotionType.bulkAndVolumeDiscount.value && matchedTier != null) return true;
+  if (type == PromotionType.buyXGetYOff.value && matchedTier != null) return true;
   return false;
 }
 
 double _offerPrice(String type, double price, int discount) {
   if (type == PromotionType.percentageDiscount.value) {
-    print("77777$price $discount");
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
-    print("77777$price $discount");
+    return price * (1 - discount / 100);
+  } else if (type == PromotionType.buyXGetYOff.value) {
     return price * (1 - discount / 100);
   }
   return price;
@@ -279,6 +285,8 @@ int _discount(String type, Tiers? matchedTier, SupplyPromotion? supplyPromotion)
     return supplyPromotion?.config?.amountOff ?? 0;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
     return matchedTier?.d ?? 0;
+  } else if (type == PromotionType.buyXGetYOff.value){
+    return matchedTier?.discountPct ?? 0;
   }
   return 0;
 }

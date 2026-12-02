@@ -361,7 +361,7 @@ class Config {
     if (this.tiers != null) {
       data['tiers'] = this.tiers!.map((v) => v.toJson()).toList();
     }
-     data['apply_to'] = this.applyTo;
+    data['apply_to'] = this.applyTo;
     data['min_spend'] = this.minSpend;
     data['amount_off'] = this.amountOff;
     data['free_sku_type'] = this.freeSkuType;
@@ -374,18 +374,24 @@ class Config {
 class Tiers {
   int? d;
   int? q;
+  int? buyQty;
+  int? discountPct;
 
   Tiers({this.d, this.q});
 
   Tiers.fromJson(Map<String, dynamic> json) {
     d = json['d'];
     q = json['q'];
+    buyQty = json['buyQty'];
+    discountPct = json['discountPct'];
   }
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
     data['d'] = this.d;
     data['q'] = this.q;
+    data['buyQty'] = this.buyQty;
+    data['discountPct'] = this.discountPct;
     return data;
   }
 }

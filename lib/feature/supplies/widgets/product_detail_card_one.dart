@@ -46,9 +46,27 @@ class ProductDetailCardOne extends StatelessWidget {
         null,
         (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
     final type = supplyPromotion?.type ?? "";
-    final offerApplies = _offerEligiable(type, matchedTier);
-    final offerPrice =
-        offerApplies ? _offerPrice(type, basePrice, matchedTier) : basePrice;
+    final matchedTierBuyxGetYper = tiers
+        .where((t) => (t.buyQty ?? 0) <= addQty)
+        .fold<Tiers?>(
+            null,
+            (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
+                ? t
+                : best);
+
+    final offerApplies = _offerEligiable(
+        type,
+        type == PromotionType.buyXGetYOff.value
+            ? matchedTierBuyxGetYper
+            : matchedTier);
+    final offerPrice = offerApplies
+        ? _offerPrice(
+            type,
+            basePrice,
+            type == PromotionType.buyXGetYOff.value
+                ? matchedTierBuyxGetYper
+                : matchedTier)
+        : basePrice;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
       child: Container(
@@ -77,12 +95,12 @@ class ProductDetailCardOne extends StatelessWidget {
                   _priceInfoCard(basePrice, offerApplies ? offerPrice : null,
                       suppliesDetails),
                   if (supplyPromotion != null)
-                    _offerDetailCard(addQty, suppliesDetails,vm),
+                    _offerDetailCard(addQty, suppliesDetails, vm),
                   if ((suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
                       0)
-                    _quantityCard(vm, suppliesDetails?.id ?? ""),
+                    _quantityCard(vm, suppliesDetails?.id ?? "", suppliesDetails?.supplyVariants?.firstOrNull?.availableStock ?? 0, vm.getQuantity(suppliesDetails?.id ?? "")),
                   SizedBox(height: 8),
                   AppButton(
                     height: 40,
@@ -217,14 +235,36 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
       null, (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
   final nextTier = tiers.where((t) => (t.q ?? 0) > count).fold<Tiers?>(
       null, (best, t) => best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
+  final matchedTierBuyxGetYper = tiers
+      .where((t) => (t.buyQty ?? 0) <= count)
+      .fold<Tiers?>(
+          null,
+          (best, t) =>
+              best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0) ? t : best);
 
-  final offerApplies = _offerEligiable(type, matchedTier);
-  final offerPriceVal = _offerPrice(type, amount, matchedTier);
-   final addedQty = vm.getQuantity(suppliesDetails?.id ?? "");
+  final offerApplies = _offerEligiable(
+      type,
+      type == PromotionType.buyXGetYOff.value
+          ? matchedTierBuyxGetYper
+          : matchedTier);
+  final offerPriceVal = _offerPrice(
+      type,
+      amount,
+      type == PromotionType.buyXGetYOff.value
+          ? matchedTierBuyxGetYper
+          : matchedTier);
+  final addedQty = vm.getQuantity(suppliesDetails?.id ?? "");
   final price = (offerApplies ? offerPriceVal : amount) * addedQty;
-  final needCount = (nextTier?.q ?? 0) - count;
+  final needCount = (nextTier?.q ?? nextTier?.buyQty ?? 0) - count;
   final savedAmount = (amount - offerPriceVal) * addedQty;
- 
+  final quantity = type == PromotionType.buyXGetYOff.value
+      ? matchedTierBuyxGetYper?.buyQty ?? tiers.firstOrNull?.buyQty ?? 0
+      : matchedTier?.q ?? tiers.firstOrNull?.q ?? 0;
+  final discount = type == PromotionType.buyXGetYOff.value
+      ? matchedTierBuyxGetYper?.discountPct ??
+          tiers.firstOrNull?.discountPct ??
+          0
+      : matchedTier?.q ?? tiers.firstOrNull?.d ?? 0;
 
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -263,12 +303,8 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                          _offerTextForCard(
-                              type,
-                              offerApplies,
-                              matchedTier?.q ?? tiers.firstOrNull?.q ?? 0,
-                              needCount,
-                              matchedTier?.d ?? tiers.firstOrNull?.d ?? 0),
+                          _offerTextForCard(type, offerApplies, quantity,
+                              needCount, discount),
                           maxLines: 2,
                           style: TextStyles.semiBold(
                               color: offerApplies
@@ -299,7 +335,7 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text("Total for $addedQty", style: TextStyles.regular2()),
-                    if (offerApplies)
+                    if (offerApplies && addedQty >0)
                       Text("\$ ${(amount * addedQty).toStringAsFixed(2)}",
                           style: TextStyles.regular1(
                             decoration: TextDecoration.lineThrough,
@@ -312,7 +348,7 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                   children: [
                     Text("\$ ${price.toStringAsFixed(2)}",
                         style: TextStyles.bold4(color: AppColors.primaryColor)),
-                    if (offerApplies)
+                    if (offerApplies  && addedQty >0)
                       Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6.0, vertical: 2.0),
@@ -346,7 +382,7 @@ _iconWithText(IconData icon, String text) {
   );
 }
 
-_quantityCard(SuppliesViewModel vm, String supplyId) {
+_quantityCard(SuppliesViewModel vm, String supplyId, int stock, int addQty) {
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text("Quantity", style: TextStyles.medium2(color: Colors.grey.shade700)),
     const SizedBox(height: 4),
@@ -354,6 +390,10 @@ _quantityCard(SuppliesViewModel vm, String supplyId) {
       width: 120,
       quantity: vm.getQuantity(supplyId),
       onIncrease: () {
+        if (stock <= addQty) {
+          scaffoldMessenger("No stock available for this product");
+          return;
+        }
         vm.increaseQuantity(supplyId);
       },
       onDecrease: () {
@@ -484,17 +524,23 @@ bool _offerEligiable(String type, Tiers? matchedTier) {
     return true;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
     return matchedTier != null;
+  } else if (type == PromotionType.buyXGetYOff.value) {
+    return matchedTier != null;
   }
   return false;
 }
 
 double _offerPrice(String type, double price, Tiers? matchedTier) {
-  final discount = matchedTier?.d ?? 0;
+  final discount = type == PromotionType.buyXGetYOff.value
+      ? matchedTier?.discountPct ?? 0
+      : matchedTier?.d ?? 0;
   if (type == PromotionType.percentageDiscount.value) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return price * (1 - discount / 100);
+  } else if (type == PromotionType.buyXGetYOff.value) {
     return price * (1 - discount / 100);
   }
   return price;
@@ -507,6 +553,8 @@ String _offerText(String type, bool offerApplied) {
     return offerApplied ? "FIXED AMOUNT OFF" : "";
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
     return offerApplied ? "BULK DISCOUNT" : "OFFER";
+  } else if (type == PromotionType.buyXGetYOff.value) {
+    return offerApplied ? "BUY X GET Y% OFF" : "OFFER";
   }
   return "";
 }
@@ -523,6 +571,10 @@ String _offerTextForCard(
     return offerApplied
         ? "Buy $quantity+, get $discount% off (applied)"
         : "Add $needCount more to unlock: Buy $quantity+, get $discount% off";
+  } else if (type == PromotionType.buyXGetYOff.value) {
+    return offerApplied
+        ? "Buy $quantity or more, get $discount% off"
+        : "Buy another 1 to get $discount% off";
   }
   return "";
 }
