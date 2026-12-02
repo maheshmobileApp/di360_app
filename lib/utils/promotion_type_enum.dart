@@ -3,7 +3,7 @@ enum PromotionType {
   percentageDiscount('PERCENTAGE_DISCOUNT'),
   fixedAmountDiscount('FIXED_AMOUNT_DISCOUNT'),
   buyXGetYFree('BUY_X_GET_Y_FREE'),
-  bulkAndVolumeDiscount('BULK_AND_VOLUME_DISCOUNT'),
+  bulkAndVolumeDiscount('VOLUME_DISCOUNT'),
   buyXGetYOff('BUY_X_GET_Y_OFF'),
   spendAndSave('SPEND_AND_SAVE'),
   categoryDiscount('CATEGORY_DISCOUNT'),

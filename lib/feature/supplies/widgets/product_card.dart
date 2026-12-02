@@ -296,8 +296,11 @@ String _promoText(SupplyPromotion? offerDetails) {
     return "FLAT \$ $discount OFF";
   } else if (offer == PromotionType.percentageDiscount.value) {
     return "UP TO $discount % OFF";
+  } else if (offer == PromotionType.bulkAndVolumeDiscount.value){
+    return "BULK BUY - UP TO $discount % OFF";
+
   }
-  return "10% OFF";
+  return "";
 }
 
 int _getDiscount(SupplyPromotion? offerDetails) {

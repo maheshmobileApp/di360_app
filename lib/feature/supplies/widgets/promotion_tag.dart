@@ -24,7 +24,11 @@ class PromotionTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool offerEligiable = discount > 0;
+    final bool offerEligiable = type == PromotionType.percentageDiscount.value
+        ? addQty >= quantity
+        : type == PromotionType.fixedAmountDiscount.value
+            ? true
+            : false;
     final applyTo = supplyPromotion?.config?.applyTo ?? "";
     final tiers = supplyPromotion?.config?.tiers ?? [];
 
@@ -81,8 +85,7 @@ class PromotionTag extends StatelessWidget {
             children: tiers.map((tier) {
               final isActive = addQty >= (tier.q ?? 0);
               return Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: isActive
                       ? AppColors.greenColor.withOpacity(0.15)
@@ -119,6 +122,10 @@ String _getDiscountText(
         : "Buy $quantity+ get $discount% off";
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return "\$$discount off $applyTo, Applied";
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return applied
+        ? "$discount% off applied"
+        : "Buy $quantity+ get $discount% off";
   }
   return "";
 }

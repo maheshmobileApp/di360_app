@@ -193,7 +193,7 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
                       quantity: quantity,
                       type: type,
                       discount: discount,
-                      addQty: vm.getQuantity(variant.id ?? ""),
+                      addQty: addQty,
                       nextTier: nextTier),
                 _varientText("Code", ""),
                 _varientText("Variant", variantName),
@@ -338,20 +338,24 @@ _varientText(String title, String value, {double price = 0.0}) {
         Expanded(
           child: Row(
             children: [
-              Text(
-                value,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyles.bold2(),
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.bold2(),
+                ),
               ),
               if (price != 0.0)
-                Text(
-                  " \$ ${price.toStringAsFixed(2)}",
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyles.regular1(
-                      color: AppColors.primaryColor,
-                      decoration: TextDecoration.lineThrough),
+                Flexible(
+                  child: Text(
+                    " \$ ${price.toStringAsFixed(2)}",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.regular1(
+                        color: AppColors.primaryColor,
+                        decoration: TextDecoration.lineThrough),
+                  ),
                 )
             ],
           ),
@@ -362,14 +366,15 @@ _varientText(String title, String value, {double price = 0.0}) {
 }
 
 bool _offerEligiable(String type, Tiers? matchedTier) {
- 
   if (type == PromotionType.percentageDiscount.value && matchedTier != null) return true;
+  if (type == PromotionType.bulkAndVolumeDiscount.value && matchedTier != null) return true;
   if (type == PromotionType.fixedAmountDiscount.value) return true;
   return false;
 }
 
 double _offerPrice(String type, double price, int discount) {
-  if (type == PromotionType.percentageDiscount.value) {
+  if (type == PromotionType.percentageDiscount.value ||
+      type == PromotionType.bulkAndVolumeDiscount.value) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
