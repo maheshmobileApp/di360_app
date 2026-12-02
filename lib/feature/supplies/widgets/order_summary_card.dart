@@ -191,6 +191,11 @@ String _discountText(
   } else if (discountType == PromotionType.fixedAmountDiscount.value) {
     final perUnitDiscount = discountCents ~/ quantity;
     return "\$${convertAmount(perUnitDiscount)} discount applied";
+  } else if (discountType == PromotionType.bulkAndVolumeDiscount.value) {
+    if (grossCents == null || grossCents == 0) return "";
+
+    final percentage = (discountCents / grossCents) * 100;
+    return "${percentage.toStringAsFixed(0)}% discount applied";
   }
 
   return "";

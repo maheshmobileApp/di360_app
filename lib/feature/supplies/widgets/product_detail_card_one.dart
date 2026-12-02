@@ -35,15 +35,20 @@ class ProductDetailCardOne extends StatelessWidget {
     final basePrice = suppliesDetails?.priceType == "exclusive"
         ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice ?? 0.0
         : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice ?? 0.0;
-    final count = vm.getQuantity(suppliesDetails?.id ?? "");
+    final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
+    final match =
+        cartItems.where((a) => a.supplyVariantId == variantId).firstOrNull;
+    final getVariantCartQty = match?.quantity ?? 0;
+    final addQty =
+        vm.getQuantity(suppliesDetails?.id ?? "") + getVariantCartQty;
     final tiers = supplyPromotion?.config?.tiers ?? [];
-    final matchedTier = tiers
-        .where((t) => (t.q ?? 0) <= count)
-        .fold<Tiers?>(null, (best, t) =>
-            best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+    final matchedTier = tiers.where((t) => (t.q ?? 0) <= addQty).fold<Tiers?>(
+        null,
+        (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
     final type = supplyPromotion?.type ?? "";
     final offerApplies = _offerEligiable(type, matchedTier);
-    final offerPrice = offerApplies ? _offerPrice(type, basePrice, matchedTier) : basePrice;
+    final offerPrice =
+        offerApplies ? _offerPrice(type, basePrice, matchedTier) : basePrice;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
       child: Container(
@@ -69,9 +74,10 @@ class ProductDetailCardOne extends StatelessWidget {
                   Text(suppliesDetails?.name ?? '',
                       style: TextStyles.clashSemiBold(fontSize: 18)),
                   _infoDetailColumn(suppliesDetails),
-                  _priceInfoCard(basePrice, offerApplies ? offerPrice : null, suppliesDetails),
+                  _priceInfoCard(basePrice, offerApplies ? offerPrice : null,
+                      suppliesDetails),
                   if (supplyPromotion != null)
-                    _offerDetailCard(count, suppliesDetails),
+                    _offerDetailCard(addQty, suppliesDetails,vm),
                   if ((suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
@@ -188,7 +194,7 @@ class ProductDetailCardOne extends StatelessWidget {
   }
 }
 
-_offerDetailCard(int count, Supplies? suppliesDetails) {
+_offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
   final amount = suppliesDetails?.priceType == "exclusive"
       ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice
       : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice;
@@ -207,20 +213,18 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
   final type = supplyPromotion?.type ?? "";
   final tiers = supplyPromotion?.config?.tiers ?? [];
 
-  final matchedTier = tiers
-      .where((t) => (t.q ?? 0) <= count)
-      .fold<Tiers?>(null, (best, t) =>
-          best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
-  final nextTier = tiers
-      .where((t) => (t.q ?? 0) > count)
-      .fold<Tiers?>(null, (best, t) =>
-          best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
+  final matchedTier = tiers.where((t) => (t.q ?? 0) <= count).fold<Tiers?>(
+      null, (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+  final nextTier = tiers.where((t) => (t.q ?? 0) > count).fold<Tiers?>(
+      null, (best, t) => best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
 
   final offerApplies = _offerEligiable(type, matchedTier);
   final offerPriceVal = _offerPrice(type, amount, matchedTier);
-  final price = (offerApplies ? offerPriceVal : amount) * count;
+   final addedQty = vm.getQuantity(suppliesDetails?.id ?? "");
+  final price = (offerApplies ? offerPriceVal : amount) * addedQty;
   final needCount = (nextTier?.q ?? 0) - count;
-  final savedAmount = (amount - offerPriceVal) * count;
+  final savedAmount = (amount - offerPriceVal) * addedQty;
+ 
 
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -259,8 +263,12 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                          _offerTextForCard(type, offerApplies,
-                              matchedTier?.q ?? tiers.firstOrNull?.q ?? 0, needCount, matchedTier?.d ?? tiers.firstOrNull?.d ?? 0),
+                          _offerTextForCard(
+                              type,
+                              offerApplies,
+                              matchedTier?.q ?? tiers.firstOrNull?.q ?? 0,
+                              needCount,
+                              matchedTier?.d ?? tiers.firstOrNull?.d ?? 0),
                           maxLines: 2,
                           style: TextStyles.semiBold(
                               color: offerApplies
@@ -269,7 +277,6 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
                     )
                   ],
                 ),
-              
               ],
             ),
           ),
@@ -291,9 +298,9 @@ _offerDetailCard(int count, Supplies? suppliesDetails) {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Total for $count", style: TextStyles.regular2()),
+                    Text("Total for $addedQty", style: TextStyles.regular2()),
                     if (offerApplies)
-                      Text("\$ ${(amount * count).toStringAsFixed(2)}",
+                      Text("\$ ${(amount * addedQty).toStringAsFixed(2)}",
                           style: TextStyles.regular1(
                             decoration: TextDecoration.lineThrough,
                           )),
@@ -357,7 +364,8 @@ _quantityCard(SuppliesViewModel vm, String supplyId) {
   ]);
 }
 
-_priceInfoCard(double basePrice, double? offerPrice, Supplies? suppliesDetails) {
+_priceInfoCard(
+    double basePrice, double? offerPrice, Supplies? suppliesDetails) {
   final displayPrice = offerPrice ?? basePrice;
   final offerApplies = offerPrice != null;
   return Row(
@@ -474,6 +482,8 @@ bool _offerEligiable(String type, Tiers? matchedTier) {
     return matchedTier != null;
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return true;
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return matchedTier != null;
   }
   return false;
 }
@@ -484,6 +494,8 @@ double _offerPrice(String type, double price, Tiers? matchedTier) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return price * (1 - discount / 100);
   }
   return price;
 }
@@ -493,17 +505,24 @@ String _offerText(String type, bool offerApplied) {
     return offerApplied ? "PERCENTAGE OFF" : "OFFER";
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return offerApplied ? "FIXED AMOUNT OFF" : "";
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return offerApplied ? "BULK DISCOUNT" : "OFFER";
   }
   return "";
 }
 
-String _offerTextForCard(String type, bool offerApplied, int quantity, int needCount, int discount) {
+String _offerTextForCard(
+    String type, bool offerApplied, int quantity, int needCount, int discount) {
   if (type == PromotionType.percentageDiscount.value) {
     return offerApplied
         ? "Buy $quantity+, get $discount% off (applied)"
         : "Add $needCount more to unlock: Buy $quantity+, get $discount% off";
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return offerApplied ? "Fixed Amount Off" : "";
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return offerApplied
+        ? "Buy $quantity+, get $discount% off (applied)"
+        : "Add $needCount more to unlock: Buy $quantity+, get $discount% off";
   }
   return "";
 }

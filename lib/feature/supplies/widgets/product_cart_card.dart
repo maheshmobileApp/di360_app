@@ -162,7 +162,7 @@ class ProductCartCard extends StatelessWidget {
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
-                      if (tiers.isNotEmpty)
+                      /*if (tiers.isNotEmpty)
                         PromotionTag(
                           supplyPromotion: supplyPromotion,
                           discount: discount,
@@ -170,7 +170,7 @@ class ProductCartCard extends StatelessWidget {
                           type: type,
                           addQty: totalQty,
                           nextTier: nextTier,
-                        ),
+                        ),*/
                     ],
                   ),
                 ),
@@ -255,6 +255,7 @@ class ProductCartCard extends StatelessWidget {
 bool _offerEligiable(String type, Tiers? matchedTier) {
   if (type == PromotionType.percentageDiscount.value && matchedTier != null) return true;
   if (type == PromotionType.fixedAmountDiscount.value) return true;
+  if (type == PromotionType.bulkAndVolumeDiscount.value && matchedTier != null) return true;
   return false;
 }
 
@@ -263,6 +264,8 @@ double _offerPrice(String type, double price, int discount) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return price * (1 - discount / 100);
   }
   return price;
 }
@@ -272,6 +275,8 @@ int _discount(String type, Tiers? matchedTier, SupplyPromotion? supplyPromotion)
     return matchedTier?.d ?? 0;
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return supplyPromotion?.config?.amountOff ?? 0;
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return matchedTier?.d ?? 0;
   }
   return 0;
 }

@@ -310,6 +310,8 @@ int _getDiscount(SupplyPromotion? offerDetails) {
     return offerDetails?.config?.amountOff ?? 0;
   } else if (offer == PromotionType.percentageDiscount.value) {
     return offerDetails?.config?.tiers?.firstOrNull?.d ?? 0;
-  } 
+  } else if (offer == PromotionType.bulkAndVolumeDiscount.value) {
+    return offerDetails?.config?.tiers?.firstOrNull?.d ?? 0;
+  }
   return 0;
 }
