@@ -40,7 +40,7 @@ class SelectedItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = convertAmount(line?.lineTotalCents ?? 0);
+    final total = convertAmount(line?.grossCents ?? 0);
     final mainPrice = convertAmount(line?.unitPriceCents ?? 0);
     final price = line?.promotionId == null
         ? convertAmount(line?.unitPriceCents ?? 0)

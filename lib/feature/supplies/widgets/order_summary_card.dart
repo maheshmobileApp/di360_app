@@ -115,8 +115,13 @@ _infoDetailColumn(
           "\$ ${convertAmount(shipping?.subTotalCents ?? 0)}"),
       if (shipping?.orderDiscountCents != 0 &&
           shipping?.orderDiscountCents != null)
-        _infoRow("Spend & Save discount)",
-            "- \$ ${convertAmount(shipping?.orderDiscountCents ?? 0)}"),
+        Column(
+          children: [
+            _infoRow("Spend & Save discount)",
+                "- \$ ${convertAmount(shipping?.orderDiscountCents ?? 0)}"),
+            _spendAndSaveContainer(shipping?.orderDiscountCents ?? 0),
+          ],
+        ),
       _infoRow(
           "Shipping Cost",
           shipping?.deliveryCents != 0
@@ -364,6 +369,49 @@ _infoRow(String title, String value) {
         Text(title, style: TextStyles.medium2(color: Colors.grey.shade700)),
         Text(value, style: TextStyles.bold2()),
       ],
+    ),
+  );
+}
+
+_spendAndSaveContainer(int discountCents) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8.0),
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.greenColor.withOpacity(0.1),
+        border: Border.all(color: AppColors.greenColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            "Spend & Save ",
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.greenColor,
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.greenColor.withOpacity(0.6),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              "\$ ${convertAmount(discountCents)} off",
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.black,
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

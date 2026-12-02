@@ -7,6 +7,7 @@ import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart
 import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/feature/supplies/widgets/stock_widget.dart';
+import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart' hide Image;
 import 'package:provider/provider.dart';
@@ -300,6 +301,7 @@ _totalWidget(String total, VoidCallback onTap) {
 _quantityCard(SuppliesViewModel vm, SupplyVariants variant) {
   final supplyId = variant.id ?? "";
   final stock = variant.availableStock ?? 0;
+  final getCount = vm.getQuantity(supplyId);
   return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text("Quantity", style: TextStyles.medium2(color: Colors.grey.shade700)),
     const SizedBox(width: 10),
@@ -307,7 +309,11 @@ _quantityCard(SuppliesViewModel vm, SupplyVariants variant) {
       width: 120,
       quantity: vm.getQuantity(supplyId),
       onIncrease: () {
-        if (stock != 0) vm.increaseQuantity(supplyId);
+       if (stock <= getCount) {
+          scaffoldMessenger("No stock available");
+          return;
+        }
+         vm.increaseQuantity(supplyId);
       },
       onDecrease: () {
         vm.decreaseQuantity(supplyId);

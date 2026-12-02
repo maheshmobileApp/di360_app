@@ -1,4 +1,5 @@
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
+import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
@@ -542,7 +543,10 @@ class SuppliesViewModel extends ChangeNotifier {
         await repo.addMultipleProductsToCart({"objects": newObjects});
       }
       suppliesCartData = await repo.getSupplyCarts();
-      navigationService.goBack();
+      selectedVariants.forEach((variant) {
+        resetQuantity(variant.id!);
+      });
+      navigationService.navigateTo(RouteList.suppliesCartView);
     } finally {
       Loaders.circularHideLoader(context);
     }
