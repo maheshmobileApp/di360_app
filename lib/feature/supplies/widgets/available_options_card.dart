@@ -373,11 +373,12 @@ bool _offerEligiable(String type, Tiers? matchedTier) {
 }
 
 double _offerPrice(String type, double price, int discount) {
-  if (type == PromotionType.percentageDiscount.value ||
-      type == PromotionType.bulkAndVolumeDiscount.value) {
+  if (type == PromotionType.percentageDiscount.value) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return price * (1 - discount / 100);
   }
   return price;
 }
@@ -388,6 +389,8 @@ int _discount(
     return matchedTier?.d ?? 0;
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return supplyPromotion?.config?.amountOff ?? 0;
+  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return matchedTier?.d ?? 0;
   }
   return 0;
 }

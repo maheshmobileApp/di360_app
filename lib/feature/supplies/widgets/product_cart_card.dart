@@ -261,10 +261,12 @@ bool _offerEligiable(String type, Tiers? matchedTier) {
 
 double _offerPrice(String type, double price, int discount) {
   if (type == PromotionType.percentageDiscount.value) {
+    print("77777$price $discount");
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    print("77777$price $discount");
     return price * (1 - discount / 100);
   }
   return price;

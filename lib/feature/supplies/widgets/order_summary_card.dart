@@ -113,9 +113,9 @@ _infoDetailColumn(
       Divider(),
       _infoRow("Items (Inc GST)",
           "\$ ${convertAmount(shipping?.subTotalCents ?? 0)}"),
-      if (shipping?.orderDiscountCents != 0 && shipping?.orderDiscountCents != null)
-        _infoRow(
-            "Spend & Save discount)",
+      if (shipping?.orderDiscountCents != 0 &&
+          shipping?.orderDiscountCents != null)
+        _infoRow("Spend & Save discount)",
             "- \$ ${convertAmount(shipping?.orderDiscountCents ?? 0)}"),
       _infoRow(
           "Shipping Cost",
@@ -159,8 +159,10 @@ _appliedPromotions(List<Lines>? lines) {
           ),
           ...listOfPromotions.map((line) {
             final discountType = line.promotionType ?? '';
-            final discountText = _discountText(discountType, line.itemDiscountCents ?? 0, quantity: line.quantity ?? 1, grossCents: line.grossCents);
-           
+            final discountText = _discountText(
+                discountType, line.itemDiscountCents ?? 0,
+                quantity: line.quantity ?? 1, grossCents: line.grossCents);
+
             return Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
@@ -195,7 +197,7 @@ String _discountText(
     if (grossCents == null || grossCents == 0) return "";
 
     final percentage = (discountCents / grossCents) * 100;
-    return "${percentage.toStringAsFixed(0)}% discount applied";
+    return "${percentage.toStringAsFixed(0)}% volume discount applied";
   }
 
   return "";

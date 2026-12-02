@@ -24,11 +24,12 @@ class PromotionTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool offerEligiable = type == PromotionType.percentageDiscount.value
+    /*final bool offerEligiable = type == PromotionType.percentageDiscount.value
         ? addQty >= quantity
         : type == PromotionType.fixedAmountDiscount.value
             ? true
-            : false;
+            : false;*/
+    final bool offerEligiable = _offerEligiable(type, addQty, quantity);
     final applyTo = supplyPromotion?.config?.applyTo ?? "";
     final tiers = supplyPromotion?.config?.tiers ?? [];
 
@@ -56,7 +57,7 @@ class PromotionTag extends StatelessWidget {
                 Flexible(
                   child: Text(
                     _getDiscountText(
-                        discount, quantity, type, offerEligiable, applyTo),
+                        discount, quantity, type, offerEligiable, applyTo, tiers),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyles.medium1(color: AppColors.whiteColor),
@@ -115,17 +116,34 @@ class PromotionTag extends StatelessWidget {
 }
 
 String _getDiscountText(
-    int discount, int quantity, String type, bool applied, String applyTo) {
-  if (type == PromotionType.percentageDiscount.value) {
+    int discount, int quantity, String type, bool applied, String applyTo, List<Tiers> tiers) {
+  // When not yet applied, show the lowest tier as the entry-level unlock hint
+  final lowestTier = tiers.isNotEmpty
+      ? tiers.reduce((a, b) => (a.q ?? 0) < (b.q ?? 0) ? a : b)
+      : null;
+  final hintQty = lowestTier?.q ?? quantity;
+  final hintDiscount = lowestTier?.d ?? discount;
+
+  if (type == PromotionType.percentageDiscount.value ||
+      type == PromotionType.bulkAndVolumeDiscount.value) {
     return applied
         ? "$discount% off applied"
-        : "Buy $quantity+ get $discount% off";
+        : "Buy $hintQty+ get $hintDiscount% off";
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return "\$$discount off $applyTo, Applied";
-  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
-    return applied
-        ? "$discount% off applied"
-        : "Buy $quantity+ get $discount% off";
   }
   return "";
+}
+
+bool _offerEligiable(String type, int addQty, int quantity) {
+  if (type == PromotionType.percentageDiscount.value) {
+    return addQty >= quantity;
+  }
+  if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return addQty >= quantity;
+  }
+  if (type == PromotionType.fixedAmountDiscount.value) {
+    return true;
+  }
+  return false;
 }
