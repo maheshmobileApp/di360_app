@@ -100,7 +100,13 @@ class ProductDetailCardOne extends StatelessWidget {
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
                       0)
-                    _quantityCard(vm, suppliesDetails?.id ?? "", suppliesDetails?.supplyVariants?.firstOrNull?.availableStock ?? 0, vm.getQuantity(suppliesDetails?.id ?? "")),
+                    _quantityCard(
+                        vm,
+                        suppliesDetails?.id ?? "",
+                        suppliesDetails
+                                ?.supplyVariants?.firstOrNull?.availableStock ??
+                            0,
+                        vm.getQuantity(suppliesDetails?.id ?? "")),
                   SizedBox(height: 8),
                   AppButton(
                     height: 40,
@@ -241,6 +247,12 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
           null,
           (best, t) =>
               best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0) ? t : best);
+  final nextTierBuyxGetYper = tiers
+      .where((t) => (t.buyQty ?? 0) > count)
+      .fold<Tiers?>(
+          null,
+          (best, t) =>
+              best == null || (t.buyQty ?? 0) < (best.buyQty ?? 0) ? t : best);
 
   final offerApplies = _offerEligiable(
       type,
@@ -255,7 +267,10 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
           : matchedTier);
   final addedQty = vm.getQuantity(suppliesDetails?.id ?? "");
   final price = (offerApplies ? offerPriceVal : amount) * addedQty;
-  final needCount = (nextTier?.q ?? nextTier?.buyQty ?? 0) - count;
+  final needCount = (type == PromotionType.buyXGetYOff.value
+          ? nextTierBuyxGetYper?.buyQty ?? 0
+          : nextTier?.q ?? 0) -
+      count;
   final savedAmount = (amount - offerPriceVal) * addedQty;
   final quantity = type == PromotionType.buyXGetYOff.value
       ? matchedTierBuyxGetYper?.buyQty ?? tiers.firstOrNull?.buyQty ?? 0
@@ -335,7 +350,7 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text("Total for $addedQty", style: TextStyles.regular2()),
-                    if (offerApplies && addedQty >0)
+                    if (offerApplies && addedQty > 0)
                       Text("\$ ${(amount * addedQty).toStringAsFixed(2)}",
                           style: TextStyles.regular1(
                             decoration: TextDecoration.lineThrough,
@@ -348,7 +363,7 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                   children: [
                     Text("\$ ${price.toStringAsFixed(2)}",
                         style: TextStyles.bold4(color: AppColors.primaryColor)),
-                    if (offerApplies  && addedQty >0)
+                    if (offerApplies && addedQty > 0)
                       Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6.0, vertical: 2.0),

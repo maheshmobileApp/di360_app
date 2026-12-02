@@ -24,14 +24,11 @@ class PromotionTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    /*final bool offerEligiable = type == PromotionType.percentageDiscount.value
-        ? addQty >= quantity
-        : type == PromotionType.fixedAmountDiscount.value
-            ? true
-            : false;*/
+    
     final bool offerEligiable = _offerEligiable(type, addQty, quantity);
     final applyTo = supplyPromotion?.config?.applyTo ?? "";
     final tiers = supplyPromotion?.config?.tiers ?? [];
+    final isThisBuyXGetYOff = type == PromotionType.buyXGetYOff.value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,7 +68,7 @@ class PromotionTag extends StatelessWidget {
         if (nextTier != null) ...[
           const SizedBox(height: 4),
           Text(
-            "Add ${(nextTier!.q ?? 0) - addQty} more for ${nextTier!.d}% off",
+            "Add ${(isThisBuyXGetYOff? nextTier?.buyQty?? 0 :nextTier?.q ?? 0) - addQty} more for ${isThisBuyXGetYOff? nextTier?.discountPct?? 0 : nextTier?.d ?? 0}% off",
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyles.medium1(color: AppColors.primaryColor),
@@ -84,7 +81,7 @@ class PromotionTag extends StatelessWidget {
             spacing: 4,
             runSpacing: 4,
             children: tiers.map((tier) {
-              final isActive = addQty >= (tier.q ?? 0);
+              final isActive = addQty >= (isThisBuyXGetYOff? tier.buyQty ?? 0 : tier.q ?? 0);
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -98,7 +95,7 @@ class PromotionTag extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  "${tier.q}+ → ${tier.d}% off",
+                  "${isThisBuyXGetYOff? tier.buyQty ?? 0 : tier.q ?? 0}+ → ${isThisBuyXGetYOff? tier.discountPct ?? 0 : tier.d ?? 0}% off",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyles.medium1(
@@ -121,8 +118,12 @@ String _getDiscountText(
   final lowestTier = tiers.isNotEmpty
       ? tiers.reduce((a, b) => (a.q ?? 0) < (b.q ?? 0) ? a : b)
       : null;
-  final hintQty = lowestTier?.q ?? quantity;
-  final hintDiscount = lowestTier?.d ?? discount;
+  final lowestTierBuyXGetY = tiers.isNotEmpty
+      ? tiers.reduce((a, b) => (a.buyQty ?? 0) < (b.buyQty ?? 0) ? a : b)
+      : null;
+  final finalTier = (PromotionType.buyXGetYOff.value == type) ? lowestTierBuyXGetY : lowestTier;
+  final hintQty = (PromotionType.buyXGetYOff.value == type) ? finalTier?.buyQty : finalTier?.q ?? quantity;
+  final hintDiscount = (PromotionType.buyXGetYOff.value == type) ? finalTier?.discountPct : finalTier?.d ?? discount;
 
   if (type == PromotionType.percentageDiscount.value ||
       type == PromotionType.bulkAndVolumeDiscount.value) {
@@ -131,6 +132,10 @@ String _getDiscountText(
         : "Buy $hintQty+ get $hintDiscount% off";
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return "\$$discount off $applyTo, Applied";
+  } else if (type == PromotionType.buyXGetYOff.value) {
+    return applied
+        ? "$discount% off applied"
+        : "Buy $hintQty+ get $hintDiscount% off";
   }
   return "";
 }
@@ -144,6 +149,8 @@ bool _offerEligiable(String type, int addQty, int quantity) {
   }
   if (type == PromotionType.fixedAmountDiscount.value) {
     return true;
+  } else if (type == PromotionType.buyXGetYOff.value) {
+    return addQty >= quantity;
   }
   return false;
 }

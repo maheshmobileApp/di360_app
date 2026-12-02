@@ -53,9 +53,22 @@ class AvailableOptionsCard extends StatelessWidget {
       final matchedTier = tiers.where((t) => (t.q ?? 0) <= addQty).fold<Tiers?>(
           null,
           (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+
+      // Buy x get y offer
+      final matchedTierBuyXgetYPer = tiers
+          .where((t) => (t.buyQty ?? 0) <= addQty)
+          .fold<Tiers?>(
+              null,
+              (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
+                  ? t
+                  : best);
       final type = promotion?.type ?? "";
-      final effectivePrice = _offerEligiable(type, matchedTier)
-          ? _offerPrice(type, price, _discount(type, matchedTier, promotion))
+      final finalTier = type == PromotionType.buyXGetYOff.value
+          ? matchedTierBuyXgetYPer
+          : matchedTier;
+
+      final effectivePrice = _offerEligiable(type, finalTier)
+          ? _offerPrice(type, price, _discount(type, finalTier, promotion))
           : price;
       return sum + effectivePrice * qty;
     });
@@ -150,13 +163,36 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
   final matchedTier = tiers.where((t) => (t.q ?? 0) <= addQty).fold<Tiers?>(
       null, (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
 
+  // Buy x get y offer
+  final matchedTierBuyXgetYPer = tiers
+      .where((t) => (t.buyQty ?? 0) <= addQty)
+      .fold<Tiers?>(
+          null,
+          (best, t) =>
+              best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0) ? t : best);
+
+  final finalMatchedTier = type == PromotionType.buyXGetYOff.value
+      ? matchedTierBuyXgetYPer
+      : matchedTier;
+
   // Next tier (to show progress towards next discount)
   final nextTier = tiers.where((t) => (t.q ?? 0) > addQty).fold<Tiers?>(
       null, (next, t) => next == null || (t.q ?? 0) < (next.q ?? 0) ? t : next);
+  //buy x get y %
+  final nextTierBuyXgetYPer = tiers
+      .where((t) => (t.buyQty ?? 0) > addQty)
+      .fold<Tiers?>(
+          null,
+          (next, t) =>
+              next == null || (t.buyQty ?? 0) < (next.buyQty ?? 0) ? t : next);
+  final finalNextTier =
+      type == PromotionType.buyXGetYOff.value ? nextTierBuyXgetYPer : nextTier;
 
-  final int quantity = matchedTier?.q ?? (tiers.firstOrNull?.q ?? 0);
-  final int discount = _discount(type, matchedTier, supplyPromotion);
-  final bool offerEligiable = _offerEligiable(type, matchedTier);
+  final int quantity = type == PromotionType.buyXGetYOff.value
+      ? finalMatchedTier?.buyQty ?? (tiers.firstOrNull?.buyQty ?? 0)
+      : finalMatchedTier?.q ?? (tiers.firstOrNull?.q ?? 0);
+  final int discount = _discount(type, finalMatchedTier, supplyPromotion);
+  final bool offerEligiable = _offerEligiable(type, finalMatchedTier);
   final double offerPrice = _offerPrice(type, price, discount);
 
   return Container(
@@ -194,7 +230,7 @@ Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
                       type: type,
                       discount: discount,
                       addQty: addQty,
-                      nextTier: nextTier),
+                      nextTier: finalNextTier),
                 _varientText("Code", ""),
                 _varientText("Variant", variantName),
                 _varientText("Price",
@@ -366,9 +402,13 @@ _varientText(String title, String value, {double price = 0.0}) {
 }
 
 bool _offerEligiable(String type, Tiers? matchedTier) {
-  if (type == PromotionType.percentageDiscount.value && matchedTier != null) return true;
-  if (type == PromotionType.bulkAndVolumeDiscount.value && matchedTier != null) return true;
+  if (type == PromotionType.percentageDiscount.value && matchedTier != null)
+    return true;
+  if (type == PromotionType.bulkAndVolumeDiscount.value && matchedTier != null)
+    return true;
   if (type == PromotionType.fixedAmountDiscount.value) return true;
+  if (type == PromotionType.buyXGetYOff.value && matchedTier != null)
+    return true;
   return false;
 }
 
@@ -378,6 +418,8 @@ double _offerPrice(String type, double price, int discount) {
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return price - discount;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+    return price * (1 - discount / 100);
+  } else if (type == PromotionType.buyXGetYOff.value) {
     return price * (1 - discount / 100);
   }
   return price;
@@ -391,6 +433,8 @@ int _discount(
     return supplyPromotion?.config?.amountOff ?? 0;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
     return matchedTier?.d ?? 0;
+  } else if (type == PromotionType.buyXGetYOff.value) {
+    return matchedTier?.discountPct ?? 0;
   }
   return 0;
 }
