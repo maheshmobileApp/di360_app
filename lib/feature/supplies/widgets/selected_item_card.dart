@@ -192,7 +192,7 @@ class SelectedItemCard extends StatelessWidget {
     return (value / 100).toStringAsFixed(2);
   }
 
-  _textWidget(String key, String value,{String mainPrice= ""}) {
+  _textWidget(String key, String value, {String mainPrice = ""}) {
     return Row(
       children: [
         Expanded(
@@ -206,22 +206,32 @@ class SelectedItemCard extends StatelessWidget {
         Expanded(
           child: Row(
             children: [
-              if (mainPrice!= "")
-              Text(
-                mainPrice,
-                style: TextStyles.regular1(
-                  color: AppColors.greyLight,
+              if (mainPrice != "")
+                Flexible(
+                  child: Text(
+                    mainPrice,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.regular1(
+                      color: AppColors.greyLight,
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
                 ),
-              ),
-              Text(
-                value,
-                style: TextStyles.bold2(
-                  color: AppColors.primaryColor,
+              if (mainPrice != "") const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.bold2(
+                    color: AppColors.primaryColor,
+                  ),
                 ),
               ),
             ],
           ),
-        )
+        ),
       ],
     );
   }

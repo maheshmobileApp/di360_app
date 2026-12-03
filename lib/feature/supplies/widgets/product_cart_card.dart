@@ -99,7 +99,9 @@ class ProductCartCard extends StatelessWidget {
       (sp) => sp.isActive == true,
       orElse: () => ScopedPromotions(),
     );
-    final hasScopedPromotion = validScopedPromotion.isActive == true;
+    final hasScopedPromotion = validScopedPromotion.isActive == true &&
+          (validScopedPromotion.categoryId == suppliesDetails?.supplyCategoryId ||
+              validScopedPromotion.brandId == suppliesDetails?.supplyBrandId);
     final ScopedPromotions? activeScoped =
         hasScopedPromotion ? validScopedPromotion : null;
 
@@ -260,6 +262,7 @@ bool _offerEligiable(
     return true;
   if (type == PromotionType.buyXGetYOff.value && matchedTier != null)
     return true;
+  if (type == PromotionType.clearanceDiscount.value) return true;
   return false;
 }
 
@@ -276,6 +279,8 @@ double _offerPrice(
     return price * (1 - discount / 100);
   } else if (type == PromotionType.buyXGetYOff.value) {
     return price * (1 - discount / 100);
+  } else if (type == PromotionType.clearanceDiscount.value) {
+    return price * (1 - discount / 100);
   }
   return price;
 }
@@ -290,6 +295,8 @@ int _discount(
     return matchedTier?.d ?? 0;
   } else if (type == PromotionType.buyXGetYOff.value) {
     return matchedTier?.discountPct ?? 0;
+  } else if (type == PromotionType.clearanceDiscount.value) {
+    return supplyPromotion?.config?.percentOff ?? 0;
   }
   return 0;
 }

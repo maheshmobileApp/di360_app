@@ -65,7 +65,9 @@ class ProductDetailCardOne extends StatelessWidget {
       (sp) => sp.isActive == true,
       orElse: () => ScopedPromotions(),
     );
-    final hasScopedPromotion = validScopedPromotion.isActive == true;
+    final hasScopedPromotion = validScopedPromotion.isActive == true &&
+          (validScopedPromotion.categoryId == suppliesDetails?.supplyCategoryId ||
+              validScopedPromotion.brandId == suppliesDetails?.supplyBrandId);
     final supplyTierMet =
         supplyPromotion != null && _supplyOfferEligiable(type, finalTier);
     final bothAvailable = hasScopedPromotion && supplyTierMet;
@@ -81,8 +83,8 @@ class ProductDetailCardOne extends StatelessWidget {
         : _offerEligiableWithScoped(type, finalTier, activeScopedForPrice);
     final offerPrice = offerApplies
         ? (useSupply
-            ? _offerPrice(type, basePrice, finalTier)
-            : _offerPriceWithScoped(type, basePrice, finalTier, activeScopedForPrice))
+            ? _offerPrice(type, basePrice, finalTier, supplyPromotion)
+            : _offerPriceWithScoped(type, basePrice, finalTier, activeScopedForPrice, supplyPromotion))
         : basePrice;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
@@ -298,7 +300,7 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
       amount,
       type == PromotionType.buyXGetYOff.value
           ? matchedTierBuyxGetYper
-          : matchedTier);
+          : matchedTier, supplyPromotion);
   final addedQty = vm.getQuantity(suppliesDetails?.id ?? "");
   final price = (offerApplies ? offerPriceVal : amount) * addedQty;
   final needCount = (type == PromotionType.buyXGetYOff.value
@@ -313,7 +315,7 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
       ? matchedTierBuyxGetYper?.discountPct ??
           tiers.firstOrNull?.discountPct ??
           0
-      : matchedTier?.q ?? tiers.firstOrNull?.d ?? 0;
+      :  type == PromotionType.clearanceDiscount.value ? supplyPromotion?.config?.percentOff ?? 0 : matchedTier?.q ?? tiers.firstOrNull?.d ?? 0;
 
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -667,6 +669,7 @@ bool _supplyOfferEligiable(String type, Tiers? matchedTier) {
   if (type == PromotionType.fixedAmountDiscount.value) return true;
   if (type == PromotionType.bulkAndVolumeDiscount.value) return matchedTier != null;
   if (type == PromotionType.buyXGetYOff.value) return matchedTier != null;
+    if (type == PromotionType.clearanceDiscount.value) return true;
   return false;
 }
 
@@ -677,11 +680,11 @@ bool _offerEligiableWithScoped(
 }
 
 double _offerPriceWithScoped(
-    String type, double price, Tiers? matchedTier, ScopedPromotions? scoped) {
+    String type, double price, Tiers? matchedTier, ScopedPromotions? scoped, SupplyPromotion? supplyPromotion) {
   if (scoped?.isActive == true) {
     return price * (1 - (scoped!.config?.percentOff ?? 0) / 100);
   }
-  return _offerPrice(type, price, matchedTier);
+  return _offerPrice(type, price, matchedTier, supplyPromotion);
 }
 
 bool _offerEligiable(String type, Tiers? matchedTier) {
@@ -693,14 +696,16 @@ bool _offerEligiable(String type, Tiers? matchedTier) {
     return matchedTier != null;
   } else if (type == PromotionType.buyXGetYOff.value) {
     return matchedTier != null;
+  } else if (type == PromotionType.clearanceDiscount.value) {
+    return true;
   }
   return false;
 }
 
-double _offerPrice(String type, double price, Tiers? matchedTier) {
+double _offerPrice(String type, double price, Tiers? matchedTier,SupplyPromotion? supplyPromotion) {
   final discount = type == PromotionType.buyXGetYOff.value
       ? matchedTier?.discountPct ?? 0
-      : matchedTier?.d ?? 0;
+      :  type == PromotionType.clearanceDiscount.value ? supplyPromotion?.config?.percentOff ?? 0 :matchedTier?.d ?? 0;
   if (type == PromotionType.percentageDiscount.value) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
@@ -708,6 +713,8 @@ double _offerPrice(String type, double price, Tiers? matchedTier) {
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.buyXGetYOff.value) {
+    return price * (1 - discount / 100);
+  } else if (type == PromotionType.clearanceDiscount.value) {
     return price * (1 - discount / 100);
   }
   return price;
@@ -722,6 +729,8 @@ String _offerText(String type, bool offerApplied) {
     return offerApplied ? "BULK DISCOUNT" : "OFFER";
   } else if (type == PromotionType.buyXGetYOff.value) {
     return offerApplied ? "BUY X GET Y% OFF" : "OFFER";
+  } else if (type == PromotionType.clearanceDiscount.value) {
+    return "CLEARANCE";
   }
   return "";
 }
@@ -742,6 +751,8 @@ String _offerTextForCard(
     return offerApplied
         ? "Buy $quantity or more, get $discount% off"
         : "Buy another 1 to get $discount% off";
+  } else if (type == PromotionType.clearanceDiscount.value) {
+    return "$discount% off - clearance";
   }
   return "";
 }

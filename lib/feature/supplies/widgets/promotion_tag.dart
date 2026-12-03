@@ -136,6 +136,8 @@ String _getDiscountText(
     return applied
         ? "$discount% off applied"
         : "Buy $hintQty+ get $hintDiscount% off";
+  } else if (type == PromotionType.clearanceDiscount.value) {
+    return "Clearence - $discount% off";
   }
   return "";
 }
@@ -151,6 +153,8 @@ bool _offerEligiable(String type, int addQty, int quantity) {
     return true;
   } else if (type == PromotionType.buyXGetYOff.value) {
     return addQty >= quantity;
+  } else if (type == PromotionType.clearanceDiscount.value) {
+    return true;
   }
   return false;
 }

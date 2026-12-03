@@ -267,7 +267,7 @@ class ProductCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.bold1(
-                          color: AppColors.whiteColor, fontSize: 10),
+                          color: AppColors.whiteColor, fontSize: 8),
                     ),
                   ),
                 )),
@@ -303,6 +303,8 @@ String _promoText(SupplyPromotion? offerDetails) {
     return "BUY $count GET $discount% OFF";
   } else if (offer == PromotionType.buyXGetYFree.value) {
     return "CATEGORY";
+  }else if (offer == PromotionType.clearanceDiscount.value) {
+    return "CLEARANCE SALE - $discount % OFF";
   }
   return "";
 }
@@ -318,6 +320,8 @@ int _getDiscount(SupplyPromotion? offerDetails) {
     return offerDetails?.config?.tiers?.firstOrNull?.d ?? 0;
   } else if (offer == PromotionType.buyXGetYOff.value) {
     return offerDetails?.config?.tiers?.firstOrNull?.discountPct ?? 0;
+  } else if (offer == PromotionType.clearanceDiscount.value) {
+    return offerDetails?.config?.percentOff ?? 0;
   }
   return 0;
 }

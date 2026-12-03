@@ -70,7 +70,9 @@ class AvailableOptionsCard extends StatelessWidget {
         (item) => item.isActive == true,
         orElse: () => ScopedPromotions(),
       );
-      final hasScopedPromotion = validScoped.isActive == true;
+      final hasScopedPromotion = validScoped.isActive == true &&
+          (validScoped.categoryId == suppliesDetails?.supplyCategoryId ||
+              validScoped.brandId == suppliesDetails?.supplyBrandId);
       final finalTier = type == PromotionType.buyXGetYOff.value
           ? matchedTierBuyXgetYPer
           : matchedTier;
@@ -601,6 +603,7 @@ bool _offerEligiable(
     if (type == PromotionType.fixedAmountDiscount.value) return true;
     if (type == PromotionType.buyXGetYOff.value && matchedTier != null)
       return true;
+    if (type == PromotionType.clearanceDiscount.value) return true;
     return false;
   }
 }
@@ -618,6 +621,8 @@ double _offerPrice(
       return price * (1 - discount / 100);
     } else if (type == PromotionType.buyXGetYOff.value) {
       return price * (1 - discount / 100);
+    } else if (type == PromotionType.clearanceDiscount.value) {
+      return price * (1 - (discount / 100));
     }
     return price;
   }
@@ -633,6 +638,8 @@ int _discount(
     return matchedTier?.d ?? 0;
   } else if (type == PromotionType.buyXGetYOff.value) {
     return matchedTier?.discountPct ?? 0;
+  } else if (type == PromotionType.clearanceDiscount.value) {
+    return supplyPromotion?.config?.percentOff ?? 0;
   }
   return 0;
 }

@@ -8,7 +8,7 @@ enum PromotionType {
   spendAndSave('SPEND_AND_SAVE'),
   categoryDiscount('CATEGORY_DISCOUNT'),
   brandDiscount('BRAND_DISCOUNT'),
-  clearanceDiscount('CLEARANCE_DISCOUNT');
+  clearanceDiscount('CLEARANCE_PERCENTAGE');
 
   const PromotionType(this.value);
 
