@@ -3,6 +3,7 @@ import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
+import 'package:di360_flutter/feature/supplies/widgets/category_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
@@ -64,13 +65,28 @@ class AvailableOptionsCard extends StatelessWidget {
                   ? t
                   : best);
       final type = promotion?.type ?? "";
+      final scopedList = vm.scopedPromotions ?? [];
+      final validScoped = scopedList.firstWhere(
+        (item) => item.isActive == true,
+        orElse: () => ScopedPromotions(),
+      );
+      final hasScopedPromotion = validScoped.isActive == true;
       final finalTier = type == PromotionType.buyXGetYOff.value
           ? matchedTierBuyXgetYPer
           : matchedTier;
-
-      final effectivePrice = _offerEligiable(type, finalTier)
-          ? _offerPrice(type, price, _discount(type, finalTier, promotion))
-          : price;
+      final supplyTierMet = promotion != null && _offerEligiable(type, finalTier, null);
+      final bothAvailable = hasScopedPromotion && supplyTierMet;
+      final selectedPromo = vm.getSelectedPromotion(variant.id ?? '');
+      final activeScopedForPrice =
+          (hasScopedPromotion && (!bothAvailable || selectedPromo == 'scoped'))
+              ? validScoped
+              : null;
+      final useSupply = bothAvailable && selectedPromo == 'supply';
+      final effectivePrice = useSupply
+          ? _offerPrice(type, price, _discount(type, finalTier, promotion), null)
+          : _offerEligiable(type, finalTier, activeScopedForPrice)
+              ? _offerPrice(type, price, _discount(type, finalTier, promotion), activeScopedForPrice)
+              : price;
       return sum + effectivePrice * qty;
     });
 
@@ -111,8 +127,12 @@ class AvailableOptionsCard extends StatelessWidget {
                           : images.isNotEmpty
                               ? images.first.url ?? ""
                               : "";
-                      return _varientCard(
-                          variant, imageUrl, vm, suppliesDetails);
+                      return _VariantCard(
+                          variant: variant,
+                          url: imageUrl,
+                          vm: vm,
+                          suppliesDetails: suppliesDetails,
+                        );
                     }),
                   _totalWidget(total.toStringAsFixed(2), () {
                     vm.addMultipleProductsToCart(
@@ -127,127 +147,289 @@ class AvailableOptionsCard extends StatelessWidget {
   }
 }
 
-Widget _varientCard(SupplyVariants variant, String url, SuppliesViewModel vm,
-    Supplies? suppliesDetails) {
-  final priceType = suppliesDetails?.priceType ?? "";
+class _VariantCard extends StatelessWidget {
+  final SupplyVariants variant;
+  final String url;
+  final SuppliesViewModel vm;
+  final Supplies? suppliesDetails;
 
-  final rawPrice = priceType == "exclusive"
-      ? variant.calaculatedPrice
-      : variant.sellingPrice;
-  final price = rawPrice is num
-      ? rawPrice.toDouble()
-      : double.tryParse(rawPrice?.toString() ?? '') ?? 0;
-  final variantName = variant.title ?? "-";
-  final stock = variant.availableStock ?? 0;
+  const _VariantCard({
+    required this.variant,
+    required this.url,
+    required this.vm,
+    required this.suppliesDetails,
+  });
 
-  final supplyPromotion = suppliesDetails?.supplyPromotionItems
-      ?.firstWhere(
-        (item) =>
-            item.supplyPromotion?.config?.appliesVariantIds
-                    ?.contains(variant.id) ==
-                true &&
-            item.supplyPromotion?.isActive == true,
-        orElse: () => SupplyPromotionItems(),
-      )
-      .supplyPromotion;
-  final type = supplyPromotion?.type ?? "";
-  final isPromotionApplied = supplyPromotion != null;
-  final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
-  final match =
-      cartItems.where((a) => a.supplyVariantId == variant.id).firstOrNull;
-  final getVariantCartQty = match?.quantity ?? 0;
+  @override
+  Widget build(BuildContext context) {
+    final priceType = suppliesDetails?.priceType ?? "";
+    final rawPrice =
+        priceType == "exclusive" ? variant.calaculatedPrice : variant.sellingPrice;
+    final price = rawPrice is num
+        ? rawPrice.toDouble()
+        : double.tryParse(rawPrice?.toString() ?? '') ?? 0;
+    final variantName = variant.title ?? "-";
+    final stock = variant.availableStock ?? 0;
+    final variantId = variant.id ?? "";
 
-  final int addQty = vm.getQuantity(variant.id ?? "") + getVariantCartQty;
+    final supplyPromotion = suppliesDetails?.supplyPromotionItems
+        ?.firstWhere(
+          (item) =>
+              item.supplyPromotion?.config?.appliesVariantIds
+                      ?.contains(variantId) ==
+                  true &&
+              item.supplyPromotion?.isActive == true,
+          orElse: () => SupplyPromotionItems(),
+        )
+        .supplyPromotion;
+    final type = supplyPromotion?.type ?? "";
 
-  // Find best matching tier: highest tier whose q <= addQty
-  final tiers = supplyPromotion?.config?.tiers ?? [];
-  final matchedTier = tiers.where((t) => (t.q ?? 0) <= addQty).fold<Tiers?>(
-      null, (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+    final scopedPromotions = vm.scopedPromotions ?? [];
+    final validScopedPromotion = scopedPromotions.firstWhere(
+      (sp) => sp.isActive == true,
+      orElse: () => ScopedPromotions(),
+    );
+    final hasScopedPromotion = validScopedPromotion.isActive == true && (validScopedPromotion.categoryId == suppliesDetails?.supplyCategoryId || validScopedPromotion.brandId == suppliesDetails?.supplyBrandId) ;
 
-  // Buy x get y offer
-  final matchedTierBuyXgetYPer = tiers
-      .where((t) => (t.buyQty ?? 0) <= addQty)
-      .fold<Tiers?>(
-          null,
-          (best, t) =>
-              best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0) ? t : best);
+    final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
+    final match =
+        cartItems.where((a) => a.supplyVariantId == variantId).firstOrNull;
+    final getVariantCartQty = match?.quantity ?? 0;
+    final int addQty = vm.getQuantity(variantId) + getVariantCartQty;
 
-  final finalMatchedTier = type == PromotionType.buyXGetYOff.value
-      ? matchedTierBuyXgetYPer
-      : matchedTier;
+    final tiers = supplyPromotion?.config?.tiers ?? [];
+    final matchedTier = tiers
+        .where((t) => (t.q ?? 0) <= addQty)
+        .fold<Tiers?>(
+            null,
+            (best, t) =>
+                best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+    final matchedTierBuyXgetYPer = tiers
+        .where((t) => (t.buyQty ?? 0) <= addQty)
+        .fold<Tiers?>(
+            null,
+            (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
+                ? t
+                : best);
+    final finalMatchedTier = type == PromotionType.buyXGetYOff.value
+        ? matchedTierBuyXgetYPer
+        : matchedTier;
 
-  // Next tier (to show progress towards next discount)
-  final nextTier = tiers.where((t) => (t.q ?? 0) > addQty).fold<Tiers?>(
-      null, (next, t) => next == null || (t.q ?? 0) < (next.q ?? 0) ? t : next);
-  //buy x get y %
-  final nextTierBuyXgetYPer = tiers
-      .where((t) => (t.buyQty ?? 0) > addQty)
-      .fold<Tiers?>(
-          null,
-          (next, t) =>
-              next == null || (t.buyQty ?? 0) < (next.buyQty ?? 0) ? t : next);
-  final finalNextTier =
-      type == PromotionType.buyXGetYOff.value ? nextTierBuyXgetYPer : nextTier;
+    final nextTier = tiers
+        .where((t) => (t.q ?? 0) > addQty)
+        .fold<Tiers?>(
+            null,
+            (next, t) =>
+                next == null || (t.q ?? 0) < (next.q ?? 0) ? t : next);
+    final nextTierBuyXgetYPer = tiers
+        .where((t) => (t.buyQty ?? 0) > addQty)
+        .fold<Tiers?>(
+            null,
+            (next, t) => next == null || (t.buyQty ?? 0) < (next.buyQty ?? 0)
+                ? t
+                : next);
+    final finalNextTier = type == PromotionType.buyXGetYOff.value
+        ? nextTierBuyXgetYPer
+        : nextTier;
 
-  final int quantity = type == PromotionType.buyXGetYOff.value
-      ? finalMatchedTier?.buyQty ?? (tiers.firstOrNull?.buyQty ?? 0)
-      : finalMatchedTier?.q ?? (tiers.firstOrNull?.q ?? 0);
-  final int discount = _discount(type, finalMatchedTier, supplyPromotion);
-  final bool offerEligiable = _offerEligiable(type, finalMatchedTier);
-  final double offerPrice = _offerPrice(type, price, discount);
+    final int quantity = type == PromotionType.buyXGetYOff.value
+        ? finalMatchedTier?.buyQty ?? (tiers.firstOrNull?.buyQty ?? 0)
+        : finalMatchedTier?.q ?? (tiers.firstOrNull?.q ?? 0);
+    final int supplyDiscount = _discount(type, finalMatchedTier, supplyPromotion);
 
-  return Container(
-    margin: const EdgeInsets.symmetric(vertical: 6),
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: AppColors.whiteColor,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: AppColors.greysecond),
-    ),
-    child: Stack(children: [
-      Row(
+    // supply promotion tier is met
+    final bool supplyTierMet = supplyPromotion != null &&
+        _offerEligiable(type, finalMatchedTier, null);
+
+    // both available → show selector
+    final bool bothAvailable = hasScopedPromotion && supplyTierMet;
+    final String selectedPromo = vm.getSelectedPromotion(variantId);
+
+    // resolve effective promotion for price display
+    final ScopedPromotions? activeScopedForPrice =
+        (hasScopedPromotion && (!bothAvailable || selectedPromo == 'scoped'))
+            ? validScopedPromotion
+            : null;
+    final bool useSupply = bothAvailable && selectedPromo == 'supply';
+
+    final bool offerEligiable = useSupply
+        ? _offerEligiable(type, finalMatchedTier, null)
+        : _offerEligiable(type, finalMatchedTier, activeScopedForPrice);
+    final double offerPrice = useSupply
+        ? _offerPrice(type, price, supplyDiscount, null)
+        : _offerPrice(type, price, supplyDiscount, activeScopedForPrice);
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.whiteColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.greysecond),
+      ),
+      child: Stack(children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NetworkImageWidget(
+              imageUrl: url,
+              fit: BoxFit.contain,
+              width: 76,
+              height: 76,
+              borderRadius: const BorderRadius.all(Radius.circular(6)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Promotion selector — shown only when both are available
+                  if (bothAvailable)
+                    _PromotionSelector(
+                      variantId: variantId,
+                      selectedPromo: selectedPromo,
+                      scopedPromotion: validScopedPromotion,
+                      supplyPromotion: supplyPromotion!,
+                      supplyDiscount: supplyDiscount,
+                      type: type,
+                      vm: vm,
+                    )
+                  else ...[
+                    // Show individual tags when only one is available
+                    if (supplyPromotion != null)
+                      PromotionTag(
+                        supplyPromotion: supplyPromotion,
+                        quantity: quantity,
+                        type: type,
+                        discount: supplyDiscount,
+                        addQty: addQty,
+                        nextTier: finalNextTier,
+                      ),
+                    if (hasScopedPromotion)
+                      CategoryTag(
+                        validScopedPromotion: validScopedPromotion,
+                        offerEligiableStatus: true,
+                      ),
+                  ],
+                  _varientText("Code", ""),
+                  _varientText("Variant", variantName),
+                  _varientText(
+                    "Price",
+                    "\$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",
+                    price: offerEligiable ? price : 0.0,
+                  ),
+                  _varientText(
+                    "Total",
+                    "\$ ${((offerEligiable ? offerPrice : price) * vm.getQuantity(variantId)).toStringAsFixed(2)}",
+                  ),
+                  _quantityCard(vm, variant),
+                ],
+              ),
+            ),
+          ],
+        ),
+        Positioned(bottom: 0, left: 0, child: StockStatusWidget(stock: stock)),
+      ]),
+    );
+  }
+}
+
+class _PromotionSelector extends StatelessWidget {
+  final String variantId;
+  final String selectedPromo;
+  final ScopedPromotions scopedPromotion;
+  final SupplyPromotion supplyPromotion;
+  final int supplyDiscount;
+  final String type;
+  final SuppliesViewModel vm;
+
+  const _PromotionSelector({
+    required this.variantId,
+    required this.selectedPromo,
+    required this.scopedPromotion,
+    required this.supplyPromotion,
+    required this.supplyDiscount,
+    required this.type,
+    required this.vm,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scopedPercent = scopedPromotion.config?.percentOff ?? 0;
+    final supplyLabel = _supplyLabel();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
+          Text("Choose Promotion",
+              style: TextStyles.medium2(color: Colors.grey.shade600)),
+          const SizedBox(height: 6),
+          Row(
             children: [
-              NetworkImageWidget(
-                imageUrl: url,
-                fit: BoxFit.contain,
-                width: 76,
-                height: 76,
-                borderRadius: const BorderRadius.all(Radius.circular(6)),
+              _promoChip(
+                label: "Category $scopedPercent% off",
+                isSelected: selectedPromo == 'scoped',
+                onTap: () => vm.setSelectedPromotion(variantId, 'scoped'),
+              ),
+              const SizedBox(width: 8),
+              _promoChip(
+                label: supplyLabel,
+                isSelected: selectedPromo == 'supply',
+                onTap: () => vm.setSelectedPromotion(variantId, 'supply'),
               ),
             ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (isPromotionApplied)
-                  PromotionTag(
-                      supplyPromotion: supplyPromotion,
-                      quantity: quantity,
-                      type: type,
-                      discount: discount,
-                      addQty: addQty,
-                      nextTier: finalNextTier),
-                _varientText("Code", ""),
-                _varientText("Variant", variantName),
-                _varientText("Price",
-                    "\$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",
-                    price: offerEligiable ? price : 0.0),
-                _varientText("Total",
-                    "\$ ${((offerEligiable ? offerPrice : price) * vm.getQuantity(variant.id ?? "")).toStringAsFixed(2)}"),
-                _quantityCard(vm, variant),
-              ],
-            ),
-          ),
         ],
       ),
-      Positioned(bottom: 0, left: 0, child: StockStatusWidget(stock: stock)),
-    ]),
-  );
+    );
+  }
+
+  String _supplyLabel() {
+    if (type == PromotionType.fixedAmountDiscount.value) {
+      return "\$$supplyDiscount off";
+    }
+    return "$supplyDiscount% off";
+  }
+
+  Widget _promoChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.greenColor
+              : AppColors.greenColor.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: isSelected ? AppColors.greenColor : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSelected) ...[
+              const Icon(Icons.check, size: 13, color: Colors.white),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: TextStyles.medium1(
+                color: isSelected ? Colors.white : AppColors.greenColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 _iconWithText(IconData icon, String text) {
@@ -309,11 +491,11 @@ _quantityCard(SuppliesViewModel vm, SupplyVariants variant) {
       width: 120,
       quantity: vm.getQuantity(supplyId),
       onIncrease: () {
-       if (stock <= getCount) {
+        if (stock <= getCount) {
           scaffoldMessenger("No stock available");
           return;
         }
-         vm.increaseQuantity(supplyId);
+        vm.increaseQuantity(supplyId);
       },
       onDecrease: () {
         vm.decreaseQuantity(supplyId);
@@ -407,28 +589,38 @@ _varientText(String title, String value, {double price = 0.0}) {
   );
 }
 
-bool _offerEligiable(String type, Tiers? matchedTier) {
-  if (type == PromotionType.percentageDiscount.value && matchedTier != null)
+bool _offerEligiable(
+    String type, Tiers? matchedTier, ScopedPromotions? categoryType) {
+  if (categoryType?.type == PromotionType.categoryDiscount.value || categoryType?.type == PromotionType.brandDiscount.value) {
     return true;
-  if (type == PromotionType.bulkAndVolumeDiscount.value && matchedTier != null)
-    return true;
-  if (type == PromotionType.fixedAmountDiscount.value) return true;
-  if (type == PromotionType.buyXGetYOff.value && matchedTier != null)
-    return true;
-  return false;
+  } else {
+    if (type == PromotionType.percentageDiscount.value && matchedTier != null)
+      return true;
+    if (type == PromotionType.bulkAndVolumeDiscount.value &&
+        matchedTier != null) return true;
+    if (type == PromotionType.fixedAmountDiscount.value) return true;
+    if (type == PromotionType.buyXGetYOff.value && matchedTier != null)
+      return true;
+    return false;
+  }
 }
 
-double _offerPrice(String type, double price, int discount) {
-  if (type == PromotionType.percentageDiscount.value) {
-    return price * (1 - discount / 100);
-  } else if (type == PromotionType.fixedAmountDiscount.value) {
-    return price - discount;
-  } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
-    return price * (1 - discount / 100);
-  } else if (type == PromotionType.buyXGetYOff.value) {
-    return price * (1 - discount / 100);
+double _offerPrice(
+    String type, double price, int discount, ScopedPromotions? categoryType) {
+  if (categoryType?.type == PromotionType.categoryDiscount.value || categoryType?.type == PromotionType.brandDiscount.value) {
+    return price * (1 - (categoryType?.config?.percentOff ?? 0) / 100);
+  } else {
+    if (type == PromotionType.percentageDiscount.value) {
+      return price * (1 - discount / 100);
+    } else if (type == PromotionType.fixedAmountDiscount.value) {
+      return price - discount;
+    } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
+      return price * (1 - discount / 100);
+    } else if (type == PromotionType.buyXGetYOff.value) {
+      return price * (1 - discount / 100);
+    }
+    return price;
   }
-  return price;
 }
 
 int _discount(

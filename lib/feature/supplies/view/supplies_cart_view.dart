@@ -208,7 +208,7 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                     : "",
                                 productId: item.supplyVariant?.skuCode ?? "",
                                 productName: item.supply?.name ?? "",
-                               
+                                scopedPromotions: vm.scopedPromotions,
                                 quantity: item.quantity ?? 0,
                                 onChecked: (value) {
                                   vm.toggleProduct(

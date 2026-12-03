@@ -1,6 +1,8 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
+import 'package:di360_flutter/feature/supplies/widgets/category_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
@@ -14,6 +16,7 @@ class ProductCartCard extends StatelessWidget {
   final String productName;
   final int quantity;
   final String? imageUrl;
+  final List<ScopedPromotions>? scopedPromotions;
 
   final ValueChanged<bool?>? onChecked;
   final ValueChanged<String>? onMenuSelected;
@@ -30,6 +33,7 @@ class ProductCartCard extends StatelessWidget {
     required this.productName,
     required this.quantity,
     this.imageUrl,
+    this.scopedPromotions,
     this.onChecked,
     this.onMenuSelected,
     this.onIncrease,
@@ -52,6 +56,7 @@ class ProductCartCard extends StatelessWidget {
 
     final totalQty = item.quantity ?? 0;
 
+    // Supply promotion
     final supplyPromotion = suppliesDetails?.supplyPromotionItems
         ?.firstWhere(
           (p) =>
@@ -68,33 +73,51 @@ class ProductCartCard extends StatelessWidget {
 
     final matchedTier = tiers
         .where((t) => (t.q ?? 0) <= totalQty)
-        .fold<Tiers?>(null, (best, t) =>
-            best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+        .fold<Tiers?>(
+            null,
+            (best, t) =>
+                best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
     final matchedTierBuyXGetYPer = tiers
         .where((t) => (t.buyQty ?? 0) <= totalQty)
-        .fold<Tiers?>(null, (best, t) =>
-            best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0) ? t : best);
+        .fold<Tiers?>(
+            null,
+            (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
+                ? t
+                : best);
     final nextTier = tiers
         .where((t) => (t.q ?? 0) > totalQty)
-        .fold<Tiers?>(null, (best, t) =>
-            best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
-    final finalTier = type == PromotionType.buyXGetYOff.value ? matchedTierBuyXGetYPer : matchedTier;
+        .fold<Tiers?>(
+            null,
+            (best, t) =>
+                best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
+    final finalTier = type == PromotionType.buyXGetYOff.value
+        ? matchedTierBuyXGetYPer
+        : matchedTier;
 
-    final offerEligiable = _offerEligiable(type, finalTier);
-    final discount = _discount(type, finalTier, supplyPromotion);
-    final double offerPrice = _offerPrice(type, price, discount);
+    // Scoped promotion — applied by default
+    final validScopedPromotion = (scopedPromotions ?? []).firstWhere(
+      (sp) => sp.isActive == true,
+      orElse: () => ScopedPromotions(),
+    );
+    final hasScopedPromotion = validScopedPromotion.isActive == true;
+    final ScopedPromotions? activeScoped =
+        hasScopedPromotion ? validScopedPromotion : null;
+
+    final int supplyDiscount = _discount(type, finalTier, supplyPromotion);
+    final bool offerEligiable = _offerEligiable(type, finalTier, activeScoped, suppliesDetails);
+    final double offerPrice =
+        _offerPrice(type, price, supplyDiscount, activeScoped);
     final total = offerEligiable ? (offerPrice * totalQty) : (price * totalQty);
+
+    final int quantityTag = type == PromotionType.buyXGetYOff.value
+        ? finalTier?.buyQty ?? (tiers.firstOrNull?.buyQty ?? 0)
+        : finalTier?.q ?? (tiers.firstOrNull?.q ?? 0);
 
     return Card(
       elevation: 2,
       color: AppColors.whiteColor,
-      margin: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 6,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(
@@ -107,9 +130,7 @@ class ProductCartCard extends StatelessWidget {
                   Checkbox(
                     activeColor: AppColors.primaryColor,
                     value: isSelected,
-                    onChanged: (value) {
-                      onChecked?.call(value);
-                    },
+                    onChanged: (value) => onChecked?.call(value),
                   ),
 
                 /// Image
@@ -119,16 +140,12 @@ class ProductCartCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.grey.shade300,
-                    ),
+                    border: Border.all(color: Colors.grey.shade300),
                   ),
                   child: NetworkImageWidget(
                     imageUrl: imageUrl ?? "",
                     fit: BoxFit.contain,
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(10),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(10)),
                   ),
                 ),
 
@@ -148,16 +165,13 @@ class ProductCartCard extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         "Product ID :  ${productId != "" ? productId : "n/A"}",
-                        style: TextStyles.medium2(
-                          color: Colors.grey.shade700,
-                        ),
+                        style: TextStyles.medium2(color: Colors.grey.shade700),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 6),
+                      
                       Text(
                         "Price : \$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",
-                        style: TextStyles.medium2(
-                          color: Colors.green,
-                        ),
+                        style: TextStyles.medium2(color: Colors.green),
                       ),
                       if (offerEligiable)
                         Text(
@@ -167,15 +181,6 @@ class ProductCartCard extends StatelessWidget {
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
-                      /*if (tiers.isNotEmpty)
-                        PromotionTag(
-                          supplyPromotion: supplyPromotion,
-                          discount: discount,
-                          quantity: matchedTier?.q ?? 0,
-                          type: type,
-                          addQty: totalQty,
-                          nextTier: nextTier,
-                        ),*/
                     ],
                   ),
                 ),
@@ -198,10 +203,7 @@ class ProductCartCard extends StatelessWidget {
                         value: "delete",
                         child: Row(
                           children: [
-                            Icon(
-                              Icons.delete_outline,
-                              color: Colors.red,
-                            ),
+                            Icon(Icons.delete_outline, color: Colors.red),
                             SizedBox(width: 10),
                             Text("Delete"),
                           ],
@@ -213,9 +215,7 @@ class ProductCartCard extends StatelessWidget {
             ),
 
             const Padding(
-              padding: EdgeInsets.symmetric(
-                vertical: 14,
-              ),
+              padding: EdgeInsets.symmetric(vertical: 14),
               child: Divider(height: 1),
             ),
 
@@ -234,17 +234,10 @@ class ProductCartCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      "Total",
-                      style: TextStyles.medium2(
-                        color: Colors.grey,
-                      ),
-                    ),
+                    Text("Total", style: TextStyles.medium2(color: Colors.grey)),
                     Text(
                       "\$ ${total.toStringAsFixed(2)}",
-                      style: TextStyles.bold3(
-                        color: AppColors.primaryColor,
-                      ),
+                      style: TextStyles.bold3(color: AppColors.primaryColor),
                     ),
                   ],
                 ),
@@ -257,15 +250,24 @@ class ProductCartCard extends StatelessWidget {
   }
 }
 
-bool _offerEligiable(String type, Tiers? matchedTier) {
-  if (type == PromotionType.percentageDiscount.value && matchedTier != null) return true;
+bool _offerEligiable(
+    String type, Tiers? matchedTier, ScopedPromotions? scoped, Supply? suppliesDetails) {
+  if (scoped?.isActive == true && (suppliesDetails?.supplyCategoryId == scoped?.categoryId || suppliesDetails?.supplyBrandId == scoped?.brandId)) return true;
+  if (type == PromotionType.percentageDiscount.value && matchedTier != null)
+    return true;
   if (type == PromotionType.fixedAmountDiscount.value) return true;
-  if (type == PromotionType.bulkAndVolumeDiscount.value && matchedTier != null) return true;
-  if (type == PromotionType.buyXGetYOff.value && matchedTier != null) return true;
+  if (type == PromotionType.bulkAndVolumeDiscount.value && matchedTier != null)
+    return true;
+  if (type == PromotionType.buyXGetYOff.value && matchedTier != null)
+    return true;
   return false;
 }
 
-double _offerPrice(String type, double price, int discount) {
+double _offerPrice(
+    String type, double price, int discount, ScopedPromotions? scoped) {
+  if (scoped?.isActive == true) {
+    return price * (1 - (scoped!.config?.percentOff ?? 0) / 100);
+  }
   if (type == PromotionType.percentageDiscount.value) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
@@ -278,14 +280,15 @@ double _offerPrice(String type, double price, int discount) {
   return price;
 }
 
-int _discount(String type, Tiers? matchedTier, SupplyPromotion? supplyPromotion) {
+int _discount(
+    String type, Tiers? matchedTier, SupplyPromotion? supplyPromotion) {
   if (type == PromotionType.percentageDiscount.value) {
     return matchedTier?.d ?? 0;
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return supplyPromotion?.config?.amountOff ?? 0;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
     return matchedTier?.d ?? 0;
-  } else if (type == PromotionType.buyXGetYOff.value){
+  } else if (type == PromotionType.buyXGetYOff.value) {
     return matchedTier?.discountPct ?? 0;
   }
   return 0;

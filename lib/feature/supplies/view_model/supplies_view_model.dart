@@ -24,6 +24,7 @@ class SuppliesViewModel extends ChangeNotifier {
   final SuppliesRepoImpl repo = SuppliesRepoImpl();
   GetSupplyData? supplyData;
   Supplies? suppliesDetailsData;
+  List<ScopedPromotions>? scopedPromotions;
   SupplyCartData? suppliesCartData;
   List<DentalProfessionalAddresses>? dentalProfessionalAddress;
 
@@ -106,6 +107,17 @@ class SuppliesViewModel extends ChangeNotifier {
   int selectedTotal = 0;
 
   int totalAvailableOptionPrice = 0;
+
+  // selected promotion per variant: 'scoped' | 'supply'
+  final Map<String, String> _selectedPromotion = {};
+
+  String getSelectedPromotion(String variantId) =>
+      _selectedPromotion[variantId] ?? 'scoped';
+
+  void setSelectedPromotion(String variantId, String value) {
+    _selectedPromotion[variantId] = value;
+    notifyListeners();
+  }
 
   //cart quantity
   final Map<String, int> _cartQuantity = {};
@@ -347,6 +359,7 @@ class SuppliesViewModel extends ChangeNotifier {
 
     final res = await repo.getSuppliesDetails(variables);
     suppliesDetailsData = res.supplies?.firstOrNull;
+    scopedPromotions = res.scopedPromotions;
     Loaders.circularHideLoader(context);
 
     notifyListeners();
@@ -357,6 +370,7 @@ class SuppliesViewModel extends ChangeNotifier {
 
     final res = await repo.getSupplyCarts();
     suppliesCartData = res;
+    scopedPromotions = res.scopedPromotions;
     Loaders.circularHideLoader(context);
 
     notifyListeners();

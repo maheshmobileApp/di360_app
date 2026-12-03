@@ -20,9 +20,10 @@ class GetSupplyCarts {
 }
 
 class SupplyCartData {
+  List<ScopedPromotions>? scopedPromotions;
   List<SupplyCarts>? supplyCarts;
 
-  SupplyCartData({this.supplyCarts});
+  SupplyCartData({this.supplyCarts, this.scopedPromotions});
 
   SupplyCartData.fromJson(Map<String, dynamic> json) {
     if (json['supply_carts'] != null) {
@@ -31,12 +32,22 @@ class SupplyCartData {
         supplyCarts?.add(new SupplyCarts.fromJson(v));
       });
     }
+    if (json['scoped_promotions'] != null) {
+      scopedPromotions = [];
+      json['scoped_promotions'].forEach((v) {
+        scopedPromotions?.add(new ScopedPromotions.fromJson(v));
+      });
+    }
   }
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
     if (this.supplyCarts != null) {
       data['supply_carts'] = this.supplyCarts?.map((v) => v.toJson()).toList();
+    }
+    if (this.scopedPromotions != null) {
+      data['scoped_promotions'] =
+          this.scopedPromotions?.map((v) => v.toJson()).toList();
     }
     return data;
   }
@@ -126,6 +137,8 @@ class Supply {
   String? id;
   String? name;
   String? dentalSuppliersId;
+  String? supplyCategoryId;
+  String? supplyBrandId;
   List<Image>? image;
   String? priceType;
   DentalSupplier? dentalSupplier;
@@ -138,6 +151,8 @@ class Supply {
       {this.id,
       this.name,
       this.dentalSuppliersId,
+      this.supplyCategoryId,
+      this.supplyBrandId,
       this.image,
       this.dentalSupplier,
       this.priceType,
@@ -151,6 +166,8 @@ class Supply {
     name = json['name'];
     priceType = json['price_type'];
     dentalSuppliersId = json['dental_suppliers_id'];
+    supplyCategoryId = json['supply_category_id'];
+    supplyBrandId = json['supply_brand_id'];
     if (json['image'] != null) {
       image = [];
       json['image'].forEach((v) {
@@ -188,6 +205,8 @@ class Supply {
     data['name'] = this.name;
     data['price_type'] = this.priceType;
     data['dental_suppliers_id'] = this.dentalSuppliersId;
+    data['supply_category_id'] = this.supplyCategoryId;
+    data['supply_brand_id'] = this.supplyBrandId;
     if (this.image != null) {
       data['image'] = this.image?.map((v) => v.toJson()).toList();
     }
@@ -321,23 +340,24 @@ class SupplyPromotion {
 class Config {
   String? scope;
   List<Tiers>? tiers;
-  List<String>? appliesVariantIds;
+  List<dynamic>? appliesVariantIds;
   String? applyTo;
   int? minSpend;
   int? amountOff;
   String? freeSkuType;
   String? freeProductId;
+  int? percentOff;
 
-  Config({
-    this.scope,
-    this.tiers,
-    this.appliesVariantIds,
-    this.applyTo,
-    this.minSpend,
-    this.amountOff,
-    this.freeSkuType,
-    this.freeProductId,
-  });
+  Config(
+      {this.scope,
+      this.tiers,
+      this.appliesVariantIds,
+      this.applyTo,
+      this.minSpend,
+      this.amountOff,
+      this.freeSkuType,
+      this.freeProductId,
+      this.percentOff});
 
   Config.fromJson(Map<String, dynamic> json) {
     scope = json['scope'];
@@ -352,7 +372,8 @@ class Config {
     amountOff = json['amount_off'];
     freeSkuType = json['free_sku_type'];
     freeProductId = json['free_product_id'];
-    appliesVariantIds = json['applies_variant_ids'].cast<String>();
+    appliesVariantIds = json['applies_variant_ids']?.cast<String>();
+    percentOff = json['percent_off'];
   }
 
   Map<String, dynamic> toJson() {
@@ -367,6 +388,7 @@ class Config {
     data['free_sku_type'] = this.freeSkuType;
     data['free_product_id'] = this.freeProductId;
     data['applies_variant_ids'] = this.appliesVariantIds;
+    data['percent_off'] = this.percentOff;
     return data;
   }
 }

@@ -301,6 +301,8 @@ String _promoText(SupplyPromotion? offerDetails) {
     return "BULK BUY - UP TO $discount % OFF";
   } else if (offer == PromotionType.buyXGetYOff.value) {
     return "BUY $count GET $discount% OFF";
+  } else if (offer == PromotionType.buyXGetYFree.value) {
+    return "CATEGORY";
   }
   return "";
 }

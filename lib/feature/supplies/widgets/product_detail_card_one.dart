@@ -96,10 +96,10 @@ class ProductDetailCardOne extends StatelessWidget {
                       suppliesDetails),
                   if (supplyPromotion != null)
                     _offerDetailCard(addQty, suppliesDetails, vm),
-                  if ((suppliesDetails
+                  /*if ((suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
-                      0)
+                      0)*/
                     _quantityCard(
                         vm,
                         suppliesDetails?.id ?? "",

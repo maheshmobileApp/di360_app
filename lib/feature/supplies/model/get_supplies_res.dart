@@ -21,11 +21,18 @@ class GetSuppliesRes {
 }
 
 class GetSupplyData {
+  List<ScopedPromotions>? scopedPromotions;
   List<Supplies>? supplies;
 
-  GetSupplyData({this.supplies});
+  GetSupplyData({this.scopedPromotions,this.supplies});
 
   GetSupplyData.fromJson(Map<String, dynamic> json) {
+     if (json['scoped_promotions'] != null) {
+      scopedPromotions = <ScopedPromotions>[];
+      json['scoped_promotions'].forEach((v) {
+        scopedPromotions!.add(new ScopedPromotions.fromJson(v));
+      });
+    }
     if (json['supplies'] != null && json['supplies'] is List) {
       supplies = <Supplies>[];
       for (final v in json['supplies']) {
@@ -38,9 +45,85 @@ class GetSupplyData {
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
+    if (this.scopedPromotions != null) {
+      data['scoped_promotions'] =
+          this.scopedPromotions!.map((v) => v.toJson()).toList();
+    }
     if (this.supplies != null) {
       data['supplies'] = this.supplies?.map((v) => v.toJson()).toList();
     }
+    return data;
+  }
+}
+
+class ScopedPromotions {
+  String? id;
+  String? name;
+  String? type;
+  bool? isActive;
+  bool? stackable;
+  Config? config;
+  bool? appliesToAllProducts;
+  String? categoryId;
+  String? brandId;
+  String? startDate;
+  String? endDate;
+  int? usedCount;
+  String? suppliersId;
+  String? sTypename;
+
+  ScopedPromotions(
+      {this.id,
+      this.name,
+      this.type,
+      this.isActive,
+      this.stackable,
+      this.config,
+      this.appliesToAllProducts,
+      this.categoryId,
+      this.brandId,
+      this.startDate,
+      this.endDate,
+      this.usedCount,
+      this.suppliersId,
+      this.sTypename});
+
+  ScopedPromotions.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    name = json['name'];
+    type = json['type'];
+    isActive = json['is_active'];
+    stackable = json['stackable'];
+    config =
+        json['config'] != null ? new Config.fromJson(json['config']) : null;
+    appliesToAllProducts = json['applies_to_all_products'];
+    categoryId = json['category_id'];
+    brandId = json['brand_id'];
+    startDate = json['start_date'];
+    endDate = json['end_date'];
+    usedCount = json['used_count'];
+    suppliersId = json['suppliers_id'];
+    sTypename = json['__typename'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['id'] = this.id;
+    data['name'] = this.name;
+    data['type'] = this.type;
+    data['is_active'] = this.isActive;
+    data['stackable'] = this.stackable;
+    if (this.config != null) {
+      data['config'] = this.config!.toJson();
+    }
+    data['applies_to_all_products'] = this.appliesToAllProducts;
+    data['category_id'] = this.categoryId;
+    data['brand_id'] = this.brandId;
+    data['start_date'] = this.startDate;
+    data['end_date'] = this.endDate;
+    data['used_count'] = this.usedCount;
+    data['suppliers_id'] = this.suppliersId;
+    data['__typename'] = this.sTypename;
     return data;
   }
 }
