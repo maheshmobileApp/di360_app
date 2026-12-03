@@ -108,13 +108,12 @@ class SuppliesViewModel extends ChangeNotifier {
 
   int totalAvailableOptionPrice = 0;
 
-  // selected promotion per variant: 'scoped' | 'supply'
-  final Map<String, String> _selectedPromotion = {};
+  // selected promotion per variant: scopedPromotion.id | 'supply'
+  final Map<String, String?> _selectedPromotion = {};
 
-  String getSelectedPromotion(String variantId) =>
-      _selectedPromotion[variantId] ?? 'scoped';
+  String? getSelectedPromotion(String variantId) => _selectedPromotion[variantId];
 
-  void setSelectedPromotion(String variantId, String value) {
+  void setSelectedPromotion(String variantId, String? value) {
     _selectedPromotion[variantId] = value;
     notifyListeners();
   }

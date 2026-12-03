@@ -65,25 +65,23 @@ class AvailableOptionsCard extends StatelessWidget {
                   ? t
                   : best);
       final type = promotion?.type ?? "";
-      final scopedList = vm.scopedPromotions ?? [];
-      final validScoped = scopedList.firstWhere(
-        (item) => item.isActive == true,
-        orElse: () => ScopedPromotions(),
-      );
-      final hasScopedPromotion = validScoped.isActive == true &&
-          (validScoped.categoryId == suppliesDetails?.supplyCategoryId ||
-              validScoped.brandId == suppliesDetails?.supplyBrandId);
+      final scopedList = (vm.scopedPromotions ?? []).where((sp) =>
+          sp.isActive == true &&
+          (sp.categoryId == suppliesDetails?.supplyCategoryId ||
+              sp.brandId == suppliesDetails?.supplyBrandId)).toList();
       final finalTier = type == PromotionType.buyXGetYOff.value
           ? matchedTierBuyXgetYPer
           : matchedTier;
       final supplyTierMet = promotion != null && _offerEligiable(type, finalTier, null);
-      final bothAvailable = hasScopedPromotion && supplyTierMet;
-      final selectedPromo = vm.getSelectedPromotion(variant.id ?? '');
-      final activeScopedForPrice =
-          (hasScopedPromotion && (!bothAvailable || selectedPromo == 'scoped'))
-              ? validScoped
-              : null;
-      final useSupply = bothAvailable && selectedPromo == 'supply';
+      final variantId = variant.id ?? '';
+      final selectedPromoId = vm.getSelectedPromotion(variantId);
+      final defaultScopedId = scopedList.firstOrNull?.id;
+      final resolvedId = selectedPromoId ?? defaultScopedId;
+      final useSupply = supplyTierMet && resolvedId == 'supply';
+      final activeScopedForPrice = useSupply
+          ? null
+          : scopedList.where((sp) => sp.id == resolvedId).firstOrNull ??
+              (scopedList.isNotEmpty ? scopedList.first : null);
       final effectivePrice = useSupply
           ? _offerPrice(type, price, _discount(type, finalTier, promotion), null)
           : _offerEligiable(type, finalTier, activeScopedForPrice)
@@ -186,12 +184,11 @@ class _VariantCard extends StatelessWidget {
         .supplyPromotion;
     final type = supplyPromotion?.type ?? "";
 
-    final scopedPromotions = vm.scopedPromotions ?? [];
-    final validScopedPromotion = scopedPromotions.firstWhere(
-      (sp) => sp.isActive == true,
-      orElse: () => ScopedPromotions(),
-    );
-    final hasScopedPromotion = validScopedPromotion.isActive == true && (validScopedPromotion.categoryId == suppliesDetails?.supplyCategoryId || validScopedPromotion.brandId == suppliesDetails?.supplyBrandId) ;
+    final activeScopedList = (vm.scopedPromotions ?? []).where((sp) =>
+        sp.isActive == true &&
+        (sp.categoryId == suppliesDetails?.supplyCategoryId ||
+            sp.brandId == suppliesDetails?.supplyBrandId)).toList();
+    final hasScopedPromotion = activeScopedList.isNotEmpty;
 
     final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
     final match =
@@ -243,16 +240,15 @@ class _VariantCard extends StatelessWidget {
     final bool supplyTierMet = supplyPromotion != null &&
         _offerEligiable(type, finalMatchedTier, null);
 
-    // both available → show selector
-    final bool bothAvailable = hasScopedPromotion && supplyTierMet;
-    final String selectedPromo = vm.getSelectedPromotion(variantId);
-
-    // resolve effective promotion for price display
-    final ScopedPromotions? activeScopedForPrice =
-        (hasScopedPromotion && (!bothAvailable || selectedPromo == 'scoped'))
-            ? validScopedPromotion
-            : null;
-    final bool useSupply = bothAvailable && selectedPromo == 'supply';
+    // resolve selected promotion
+    final String? selectedPromoId = vm.getSelectedPromotion(variantId);
+    final String? defaultScopedId = activeScopedList.firstOrNull?.id;
+    final String? resolvedId = selectedPromoId ?? defaultScopedId;
+    final bool useSupply = supplyTierMet && resolvedId == 'supply';
+    final ScopedPromotions? activeScopedForPrice = useSupply
+        ? null
+        : activeScopedList.where((sp) => sp.id == resolvedId).firstOrNull ??
+            (activeScopedList.isNotEmpty ? activeScopedList.first : null);
 
     final bool offerEligiable = useSupply
         ? _offerEligiable(type, finalMatchedTier, null)
@@ -285,34 +281,20 @@ class _VariantCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Promotion selector — shown only when both are available
-                  if (bothAvailable)
+                  // Show selector when any promotions are available
+                  if (hasScopedPromotion || supplyTierMet)
                     _PromotionSelector(
                       variantId: variantId,
-                      selectedPromo: selectedPromo,
-                      scopedPromotion: validScopedPromotion,
-                      supplyPromotion: supplyPromotion!,
+                      resolvedId: resolvedId,
+                      activeScopedList: activeScopedList,
+                      supplyPromotion: supplyTierMet ? supplyPromotion : null,
                       supplyDiscount: supplyDiscount,
                       type: type,
                       vm: vm,
-                    )
-                  else ...[
-                    // Show individual tags when only one is available
-                    if (supplyPromotion != null)
-                      PromotionTag(
-                        supplyPromotion: supplyPromotion,
-                        quantity: quantity,
-                        type: type,
-                        discount: supplyDiscount,
-                        addQty: addQty,
-                        nextTier: finalNextTier,
-                      ),
-                    if (hasScopedPromotion)
-                      CategoryTag(
-                        validScopedPromotion: validScopedPromotion,
-                        offerEligiableStatus: true,
-                      ),
-                  ],
+                      quantity: quantity,
+                      addQty: addQty,
+                      nextTier: finalNextTier,
+                    ),
                   _varientText("Code", ""),
                   _varientText("Variant", variantName),
                   _varientText(
@@ -338,61 +320,84 @@ class _VariantCard extends StatelessWidget {
 
 class _PromotionSelector extends StatelessWidget {
   final String variantId;
-  final String selectedPromo;
-  final ScopedPromotions scopedPromotion;
-  final SupplyPromotion supplyPromotion;
+  final String? resolvedId;
+  final List<ScopedPromotions> activeScopedList;
+  final SupplyPromotion? supplyPromotion;
   final int supplyDiscount;
   final String type;
   final SuppliesViewModel vm;
+  final int quantity;
+  final int addQty;
+  final Tiers? nextTier;
 
   const _PromotionSelector({
     required this.variantId,
-    required this.selectedPromo,
-    required this.scopedPromotion,
+    required this.resolvedId,
+    required this.activeScopedList,
     required this.supplyPromotion,
     required this.supplyDiscount,
     required this.type,
     required this.vm,
+    required this.quantity,
+    required this.addQty,
+    required this.nextTier,
   });
 
   @override
   Widget build(BuildContext context) {
-    final scopedPercent = scopedPromotion.config?.percentOff ?? 0;
-    final supplyLabel = _supplyLabel();
+    final hasMultiple = activeScopedList.length + (supplyPromotion != null ? 1 : 0) > 1;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("Choose Promotion",
-              style: TextStyles.medium2(color: Colors.grey.shade600)),
-          const SizedBox(height: 6),
-          Row(
+          if (hasMultiple)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text("Choose Promotion",
+                  style: TextStyles.medium2(color: Colors.grey.shade600)),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              _promoChip(
-                label: "Category $scopedPercent% off",
-                isSelected: selectedPromo == 'scoped',
-                onTap: () => vm.setSelectedPromotion(variantId, 'scoped'),
-              ),
-              const SizedBox(width: 8),
-              _promoChip(
-                label: supplyLabel,
-                isSelected: selectedPromo == 'supply',
-                onTap: () => vm.setSelectedPromotion(variantId, 'supply'),
-              ),
+              ...activeScopedList.map((sp) {
+                final percent = sp.config?.percentOff ?? 0;
+                final label = sp.type == PromotionType.brandDiscount.value
+                    ? "Brand $percent% off"
+                    : "Category $percent% off";
+                return _promoChip(
+                  label: label,
+                  isSelected: resolvedId == sp.id,
+                  onTap: () => vm.setSelectedPromotion(variantId, sp.id),
+                );
+              }),
+              if (supplyPromotion != null)
+                _promoChip(
+                  label: type == PromotionType.fixedAmountDiscount.value
+                      ? "\$$supplyDiscount off"
+                      : "$supplyDiscount% off",
+                  isSelected: resolvedId == 'supply',
+                  onTap: () => vm.setSelectedPromotion(variantId, 'supply'),
+                ),
             ],
           ),
+          if (supplyPromotion != null && resolvedId == 'supply')
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: PromotionTag(
+                supplyPromotion: supplyPromotion!,
+                quantity: quantity,
+                type: type,
+                discount: supplyDiscount,
+                addQty: addQty,
+                nextTier: nextTier,
+              ),
+            ),
         ],
       ),
     );
-  }
-
-  String _supplyLabel() {
-    if (type == PromotionType.fixedAmountDiscount.value) {
-      return "\$$supplyDiscount off";
-    }
-    return "$supplyDiscount% off";
   }
 
   Widget _promoChip({
