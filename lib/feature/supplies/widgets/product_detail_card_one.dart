@@ -3,6 +3,8 @@ import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
+import 'package:di360_flutter/feature/supplies/widgets/category_tag.dart';
+import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
@@ -22,6 +24,7 @@ class ProductDetailCardOne extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
     final variantId = suppliesDetails?.supplyVariants?.firstOrNull?.id ?? "";
+    final scopedPromotions = vm.scopedPromotions ?? [];
     final supplyPromotion = suppliesDetails?.supplyPromotionItems
         ?.firstWhere(
           (item) =>
@@ -53,19 +56,33 @@ class ProductDetailCardOne extends StatelessWidget {
             (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
                 ? t
                 : best);
+    final finalTier = type == PromotionType.buyXGetYOff.value
+        ? matchedTierBuyxGetYper
+        : matchedTier;
 
-    final offerApplies = _offerEligiable(
-        type,
-        type == PromotionType.buyXGetYOff.value
-            ? matchedTierBuyxGetYper
-            : matchedTier);
+    // Scoped promotion
+    final validScopedPromotion = scopedPromotions.firstWhere(
+      (sp) => sp.isActive == true,
+      orElse: () => ScopedPromotions(),
+    );
+    final hasScopedPromotion = validScopedPromotion.isActive == true;
+    final supplyTierMet =
+        supplyPromotion != null && _supplyOfferEligiable(type, finalTier);
+    final bothAvailable = hasScopedPromotion && supplyTierMet;
+    final selectedPromo = vm.getSelectedPromotion(variantId);
+    final ScopedPromotions? activeScopedForPrice =
+        (hasScopedPromotion && (!bothAvailable || selectedPromo == 'scoped'))
+            ? validScopedPromotion
+            : null;
+    final useSupply = bothAvailable && selectedPromo == 'supply';
+
+    final offerApplies = useSupply
+        ? _supplyOfferEligiable(type, finalTier)
+        : _offerEligiableWithScoped(type, finalTier, activeScopedForPrice);
     final offerPrice = offerApplies
-        ? _offerPrice(
-            type,
-            basePrice,
-            type == PromotionType.buyXGetYOff.value
-                ? matchedTierBuyxGetYper
-                : matchedTier)
+        ? (useSupply
+            ? _offerPrice(type, basePrice, finalTier)
+            : _offerPriceWithScoped(type, basePrice, finalTier, activeScopedForPrice))
         : basePrice;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
@@ -94,19 +111,36 @@ class ProductDetailCardOne extends StatelessWidget {
                   _infoDetailColumn(suppliesDetails),
                   _priceInfoCard(basePrice, offerApplies ? offerPrice : null,
                       suppliesDetails),
-                  if (supplyPromotion != null)
-                    _offerDetailCard(addQty, suppliesDetails, vm),
+                  if (bothAvailable)
+                    _PromotionSelectorOne(
+                      variantId: variantId,
+                      selectedPromo: selectedPromo,
+                      scopedPromotion: validScopedPromotion,
+                      supplyPromotion: supplyPromotion!,
+                      type: type,
+                      finalTier: finalTier,
+                      vm: vm,
+                    )
+                  else ...[
+                    if (supplyPromotion != null)
+                      _offerDetailCard(addQty, suppliesDetails, vm),
+                    if (hasScopedPromotion)
+                      CategoryTag(
+                        validScopedPromotion: validScopedPromotion,
+                        offerEligiableStatus: true,
+                      ),
+                  ],
                   /*if ((suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
                       0)*/
-                    _quantityCard(
-                        vm,
-                        suppliesDetails?.id ?? "",
-                        suppliesDetails
-                                ?.supplyVariants?.firstOrNull?.availableStock ??
-                            0,
-                        vm.getQuantity(suppliesDetails?.id ?? "")),
+                  _quantityCard(
+                      vm,
+                      suppliesDetails?.id ?? "",
+                      suppliesDetails
+                              ?.supplyVariants?.firstOrNull?.availableStock ??
+                          0,
+                      vm.getQuantity(suppliesDetails?.id ?? "")),
                   SizedBox(height: 8),
                   AppButton(
                     height: 40,
@@ -530,6 +564,124 @@ _varientText(String title, String value) {
       ],
     ),
   );
+}
+
+class _PromotionSelectorOne extends StatelessWidget {
+  final String variantId;
+  final String selectedPromo;
+  final ScopedPromotions scopedPromotion;
+  final SupplyPromotion supplyPromotion;
+  final String type;
+  final Tiers? finalTier;
+  final SuppliesViewModel vm;
+
+  const _PromotionSelectorOne({
+    required this.variantId,
+    required this.selectedPromo,
+    required this.scopedPromotion,
+    required this.supplyPromotion,
+    required this.type,
+    required this.finalTier,
+    required this.vm,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scopedPercent = scopedPromotion.config?.percentOff ?? 0;
+    final supplyDiscount = type == PromotionType.buyXGetYOff.value
+        ? finalTier?.discountPct ?? 0
+        : finalTier?.d ?? supplyPromotion.config?.amountOff ?? 0;
+    final supplyLabel = type == PromotionType.fixedAmountDiscount.value
+        ? "\$$supplyDiscount off"
+        : "$supplyDiscount% off";
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text("Choose Promotion",
+              style: TextStyles.medium2(color: Colors.grey.shade600)),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _promoChip(
+                label: "Category $scopedPercent% off",
+                isSelected: selectedPromo == 'scoped',
+                onTap: () => vm.setSelectedPromotion(variantId, 'scoped'),
+              ),
+              const SizedBox(width: 8),
+              _promoChip(
+                label: supplyLabel,
+                isSelected: selectedPromo == 'supply',
+                onTap: () => vm.setSelectedPromotion(variantId, 'supply'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _promoChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.greenColor
+              : AppColors.greenColor.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: isSelected ? AppColors.greenColor : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSelected) ...[
+              const Icon(Icons.check, size: 13, color: Colors.white),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: TextStyles.medium1(
+                color: isSelected ? Colors.white : AppColors.greenColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+bool _supplyOfferEligiable(String type, Tiers? matchedTier) {
+  if (type == PromotionType.percentageDiscount.value) return matchedTier != null;
+  if (type == PromotionType.fixedAmountDiscount.value) return true;
+  if (type == PromotionType.bulkAndVolumeDiscount.value) return matchedTier != null;
+  if (type == PromotionType.buyXGetYOff.value) return matchedTier != null;
+  return false;
+}
+
+bool _offerEligiableWithScoped(
+    String type, Tiers? matchedTier, ScopedPromotions? scoped) {
+  if (scoped?.isActive == true) return true;
+  return _supplyOfferEligiable(type, matchedTier);
+}
+
+double _offerPriceWithScoped(
+    String type, double price, Tiers? matchedTier, ScopedPromotions? scoped) {
+  if (scoped?.isActive == true) {
+    return price * (1 - (scoped!.config?.percentOff ?? 0) / 100);
+  }
+  return _offerPrice(type, price, matchedTier);
 }
 
 bool _offerEligiable(String type, Tiers? matchedTier) {
