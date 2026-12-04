@@ -139,6 +139,7 @@ class AvailableOptionsCard extends StatelessWidget {
                       context,
                       suppliesDetails?.id ?? "",
                       variants,
+                      suppliesDetails: suppliesDetails,
                     );
                   })
                 ]),

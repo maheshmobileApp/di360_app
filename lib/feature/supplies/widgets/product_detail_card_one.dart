@@ -154,6 +154,11 @@ class ProductDetailCardOne extends StatelessWidget {
                         final quantity = vm.getQuantity(supplyId);
 
                         final cartItem = vm.getCartItemBySupplyId(supplyId);
+                        final promotionId = vm.resolvePromotionId(
+                          variantId,
+                          suppliesDetails,
+                          vm.scopedPromotions,
+                        );
 
                         if (cartItem != null) {
                           await vm.increaseQuantityById(
@@ -161,12 +166,17 @@ class ProductDetailCardOne extends StatelessWidget {
                             cartItem.id ?? "",
                             quantity,
                           );
+                          if (promotionId != null &&
+                              promotionId != cartItem.supplyPromotionId) {
+                            await vm.applyPromotion(cartItem.id ?? "", promotionId);
+                          }
                         } else {
                           await vm.addToCart(
                             context,
                             supplyId,
                             variantId,
                             quantity,
+                            promotionId: promotionId,
                           );
                         }
 

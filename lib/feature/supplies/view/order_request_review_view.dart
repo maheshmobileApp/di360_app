@@ -63,7 +63,7 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
               (item.quantity ?? 0)),
     );
 
-    final total = convertAmount(vm.checkoutResponse?.subTotalCents?? 0);
+    final total = convertAmount(vm.checkoutResponse?.subTotalCents ?? 0);
 
     return Scaffold(
         backgroundColor: AppColors.whiteColor,
@@ -186,17 +186,25 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                   ),
                   AppButton(
                       height: 50,
-                      title: "Submit Order Request",
+                      title: vm.paymentMode == "online"
+                          ? "Pay Securely Online"
+                          : "Submit Order Request",
                       onPressed: () async {
-                        if (vm.checkAddressDetails()) if (vm
-                            .checkPaymentDetails()) {
-                          if (vm.accountPayType == "yes")
-                            await vm.addSupplierAccount(context);
-                          if (vm.accountPayType == "no")
-                            await vm.addSupplierAccountRequest(context);
-                          final orderCreated = await vm.addOrder(context);
-                          if (orderCreated && context.mounted) {
-                            showOrderSuccessPopup(context, vm);
+                        if (vm.paymentMode == "online") {
+                          await vm.onlinePayment(context);
+                           
+                          
+                        } else {
+                          if (vm.checkAddressDetails()) if (vm
+                              .checkPaymentDetails()) {
+                            if (vm.accountPayType == "yes")
+                              await vm.addSupplierAccount(context);
+                            if (vm.accountPayType == "no")
+                              await vm.addSupplierAccountRequest(context);
+                            final orderCreated = await vm.addOrder(context);
+                            if (orderCreated && context.mounted) {
+                              showOrderSuccessPopup(context, vm);
+                            }
                           }
                         }
                       }),

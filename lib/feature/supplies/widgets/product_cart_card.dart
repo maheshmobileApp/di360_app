@@ -44,6 +44,7 @@ class ProductCartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final supplyPromotionId = item.supplyPromotionId ?? "";
     final suppliesDetails = item.supply;
     final variant = item.supplyVariant;
     final priceType = suppliesDetails?.priceType ?? "";
@@ -55,60 +56,42 @@ class ProductCartCard extends StatelessWidget {
         : double.tryParse(rawPrice?.toString() ?? '') ?? 0.0;
 
     final totalQty = item.quantity ?? 0;
+    final appliedPromotionId = item.supplyPromotionId;
 
-    // Supply promotion
-    final supplyPromotion = suppliesDetails?.supplyPromotionItems
-        ?.firstWhere(
-          (p) =>
-              p.supplyPromotion?.config?.appliesVariantIds
-                      ?.contains(variant?.id) ==
-                  true &&
-              p.supplyPromotion?.isActive == true,
-          orElse: () => SupplyPromotionItems(),
-        )
-        .supplyPromotion;
+    // Resolve applied promotion directly from supplyPromotionId
+    final supplyPromotion = appliedPromotionId != null
+        ? suppliesDetails?.supplyPromotionItems
+            ?.firstWhere(
+              (p) => p.supplyPromotion?.id == appliedPromotionId,
+              orElse: () => SupplyPromotionItems(),
+            )
+            .supplyPromotion
+        : null;
+
+    // Scoped promotion — matched by supplyPromotionId against scopedPromotions list
+    final activeScopedList = (scopedPromotions ?? []).where((sp) =>
+        sp.isActive == true &&
+        sp.suppliersId == suppliesDetails?.dentalSuppliersId &&
+        (sp.categoryId == suppliesDetails?.supplyCategoryId ||
+            sp.brandId == suppliesDetails?.supplyBrandId)).toList();
+    final activeScoped = appliedPromotionId != null
+        ? activeScopedList
+            .where((sp) => sp.id == appliedPromotionId)
+            .firstOrNull
+        : activeScopedList.firstOrNull;
 
     final type = supplyPromotion?.type ?? "";
     final tiers = supplyPromotion?.config?.tiers ?? [];
-
-    final matchedTier = tiers
-        .where((t) => (t.q ?? 0) <= totalQty)
-        .fold<Tiers?>(
-            null,
-            (best, t) =>
-                best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+    final matchedTier = tiers.where((t) => (t.q ?? 0) <= totalQty).fold<Tiers?>(
+        null, (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
     final matchedTierBuyXGetYPer = tiers
         .where((t) => (t.buyQty ?? 0) <= totalQty)
-        .fold<Tiers?>(
-            null,
-            (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
-                ? t
-                : best);
-    final nextTier = tiers
-        .where((t) => (t.q ?? 0) > totalQty)
-        .fold<Tiers?>(
-            null,
-            (best, t) =>
-                best == null || (t.q ?? 0) < (best.q ?? 0) ? t : best);
-    final finalTier = type == PromotionType.buyXGetYOff.value
-        ? matchedTierBuyXGetYPer
-        : matchedTier;
-
-    // Scoped promotion — applied by default
-    final validScopedPromotion = (scopedPromotions ?? []).firstWhere(
-      (sp) => sp.isActive == true,
-      orElse: () => ScopedPromotions(),
-    );
-    final hasScopedPromotion = validScopedPromotion.isActive == true &&
-          (validScopedPromotion.categoryId == suppliesDetails?.supplyCategoryId ||
-              validScopedPromotion.brandId == suppliesDetails?.supplyBrandId);
-    final ScopedPromotions? activeScoped =
-        hasScopedPromotion ? validScopedPromotion : null;
+        .fold<Tiers?>(null, (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0) ? t : best);
+    final finalTier = type == PromotionType.buyXGetYOff.value ? matchedTierBuyXGetYPer : matchedTier;
 
     final int supplyDiscount = _discount(type, finalTier, supplyPromotion);
     final bool offerEligiable = _offerEligiable(type, finalTier, activeScoped, suppliesDetails);
-    final double offerPrice =
-        _offerPrice(type, price, supplyDiscount, activeScoped);
+    final double offerPrice = _offerPrice(type, price, supplyDiscount, activeScoped);
     final total = offerEligiable ? (offerPrice * totalQty) : (price * totalQty);
 
     final int quantityTag = type == PromotionType.buyXGetYOff.value
@@ -170,7 +153,6 @@ class ProductCartCard extends StatelessWidget {
                         style: TextStyles.medium2(color: Colors.grey.shade700),
                       ),
                       const SizedBox(height: 6),
-                      
                       Text(
                         "Price : \$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",
                         style: TextStyles.medium2(color: Colors.green),
@@ -236,7 +218,8 @@ class ProductCartCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text("Total", style: TextStyles.medium2(color: Colors.grey)),
+                    Text("Total",
+                        style: TextStyles.medium2(color: Colors.grey)),
                     Text(
                       "\$ ${total.toStringAsFixed(2)}",
                       style: TextStyles.bold3(color: AppColors.primaryColor),
@@ -252,9 +235,11 @@ class ProductCartCard extends StatelessWidget {
   }
 }
 
-bool _offerEligiable(
-    String type, Tiers? matchedTier, ScopedPromotions? scoped, Supply? suppliesDetails) {
-  if (scoped?.isActive == true && (suppliesDetails?.supplyCategoryId == scoped?.categoryId || suppliesDetails?.supplyBrandId == scoped?.brandId)) return true;
+bool _offerEligiable(String type, Tiers? matchedTier, ScopedPromotions? scoped,
+    Supply? suppliesDetails) {
+  if (scoped?.isActive == true &&
+      (suppliesDetails?.supplyCategoryId == scoped?.categoryId ||
+          suppliesDetails?.supplyBrandId == scoped?.brandId)) return true;
   if (type == PromotionType.percentageDiscount.value && matchedTier != null)
     return true;
   if (type == PromotionType.fixedAmountDiscount.value) return true;

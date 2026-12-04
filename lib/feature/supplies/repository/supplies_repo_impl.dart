@@ -4,6 +4,7 @@ import 'package:di360_flutter/core/api_constants.dart';
 import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/favourites/queries/delete_favourite_query.dart';
+import 'package:di360_flutter/feature/supplies/model/checkout_place_res.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
@@ -12,6 +13,8 @@ import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_categories.dart';
+import 'package:di360_flutter/feature/supplies/model/online_payment_res.dart';
+import 'package:di360_flutter/feature/supplies/model/payment_status_res.dart';
 import 'package:di360_flutter/feature/supplies/model/shipping_charges_res.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_practice.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_res.dart';
@@ -23,6 +26,7 @@ import 'package:di360_flutter/feature/supplies/queries/add_order_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_supplier_account_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_supplier_account_request.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_to_cart_query.dart';
+import 'package:di360_flutter/feature/supplies/queries/apply_promotion_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/decrease_quantity_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/delete_cart_item.dart';
 import 'package:di360_flutter/feature/supplies/queries/dental_practice_addresses_query.dart';
@@ -205,5 +209,32 @@ class SuppliesRepoImpl extends SuppliesRepository {
     final url = '${AppConfig.serverBaseUrl}${ApiConst.checkOutPreview}';
     final res = await http.post(url, variables, showLoading: true);
     return CheckoutResponse.fromJson(res);
+  }
+
+  @override
+  Future<dynamic> applyPromotion(variables) async {
+    final res = await http.mutation(applyPromotionQuery, variables);
+    return res;
+  }
+
+  @override
+  Future<OnlinePaymentRes> onlinePayment(variables) async { 
+    final url = '${AppConfig.serverBaseUrl}${ApiConst.onlinePayment}';
+    final res = await http.post(url, variables, showLoading: true);
+    return OnlinePaymentRes.fromJson(res);
+  }
+
+  @override
+  Future<CheckoutPlaceRes> checkoutPlace(variables) async {
+    final url = '${AppConfig.serverBaseUrl}${ApiConst.addorder}';
+    final res = await http.post(url, variables, showLoading: true);
+    return CheckoutPlaceRes.fromJson(res);
+  }
+
+  @override
+  Future<PaymentStatusRes> paymentStatus(id) async {
+    final url = '${AppConfig.serverBaseUrl}/api/v1/supplies-orders/$id/payment-status';
+    final res = await http.get(url);
+    return PaymentStatusRes.fromJson(res);
   }
 }

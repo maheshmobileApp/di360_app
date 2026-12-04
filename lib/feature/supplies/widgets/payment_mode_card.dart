@@ -15,7 +15,6 @@ class PaymentModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
-    String selected = 'account';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
@@ -42,34 +41,49 @@ class PaymentModeCard extends StatelessWidget {
                   Text('Payment Mode',
                       style: TextStyles.clashSemiBold(fontSize: 18)),
                   SizedBox(height: 8),
-                  _radioWidget(selected),
-                  if (vm.billingType == "NEW")
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _accountPayCard(() {
-                          vm.setAccountPayType("yes");
-                        },
-                            title:
-                                "I already have an account with this supplier",
-                            subtitle: "Enter your existing account number",
-                            type: vm.accountPayType == "yes"),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _accountPayCard(() {
-                          vm.setAccountPayType("no");
-                        },
-                            title: "I don't have an account with this supplier",
-                            subtitle: "Provide your details to request one",
-                            type: vm.accountPayType == "no"),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 6),
-                  if (vm.billingType == "EXISTING") _typeYesFields(vm),
-                  if (vm.accountPayType == "yes") _typeYesFields(vm),
-                  if (vm.accountPayType == "no") _typeNoFields(vm),
+                  _radioWidget(vm, vm.paymentMode),
+                  if (vm.paymentMode == "account")
+                    Column(
+                      children: [
+                        if (vm.billingType == "NEW")
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _accountPayCard(() {
+                                  vm.setAccountPayType("yes");
+                                },
+                                    title:
+                                        "I already have an account with this supplier",
+                                    subtitle:
+                                        "Enter your existing account number",
+                                    type: vm.accountPayType == "yes"),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _accountPayCard(() {
+                                  vm.setAccountPayType("no");
+                                },
+                                    title:
+                                        "I don't have an account with this supplier",
+                                    subtitle:
+                                        "Provide your details to request one",
+                                    type: vm.accountPayType == "no"),
+                              ),
+                            ],
+                          ),
+                        SizedBox(height: 6),
+                        if (vm.billingType == "EXISTING") _typeYesFields(vm),
+                        if (vm.accountPayType == "yes") _typeYesFields(vm),
+                        if (vm.accountPayType == "no") _typeNoFields(vm),
+                      ],
+                    ),
+                  if (vm.paymentMode == "online")
+                    Column(
+                      children: [
+                        Text(
+                            "You will be redirected to Stripe's secure checkout page to enter your card details. Your order is confirmed once the payment is verified.")
+                      ],
+                    ),
                 ]),
           )),
     );
@@ -104,14 +118,16 @@ _quantityCard(SuppliesViewModel vm, String supplyId) {
   ]);
 }
 
-_radioWidget(String selected) {
+_radioWidget(SuppliesViewModel vm, String selected) {
   return Row(
     children: [
       Radio<String>(
         value: 'account',
         groupValue: selected,
         activeColor: Colors.orange,
-        onChanged: (value) {},
+        onChanged: (value) {
+          vm.setPaymentMode("account");
+        },
       ),
       const Text(
         'Account Pay',
@@ -122,11 +138,13 @@ _radioWidget(String selected) {
         value: 'online',
         groupValue: selected,
         activeColor: Colors.orange,
-        onChanged: (value) {},
+        onChanged: (value) {
+          vm.setPaymentMode("online");
+        },
       ),
       const Text(
         'Online',
-        style: TextStyle(fontSize: 16, color: Colors.grey),
+        style: TextStyle(fontSize: 16, color: Colors.black),
       ),
     ],
   );

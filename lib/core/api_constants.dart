@@ -36,4 +36,7 @@ class ApiConst {
   static String applyPromoCode = '/api/v1/course-booking/validate-promo';
   static String checkOutPreview = '/api/v1/supplies-orders/checkout/preview';
   static String addorder = '/api/v1/supplies-orders/checkout/place';
+  static String onlinePayment =
+      '/api/v1/supplies-orders/checkout/online/prepare';
+  static String getPaymentStatus = "";
 }

@@ -3,6 +3,7 @@ class CourseBookingRes {
   bool? requiresPayment;
   Transaction? transaction;
   String? clientSecret;
+  String? stripeAccountId;
   int? statusCode;
   String? message;
 
@@ -11,6 +12,7 @@ class CourseBookingRes {
       this.requiresPayment,
       this.transaction,
       this.clientSecret,
+      this.stripeAccountId,
       this.statusCode,
       this.message});
 
@@ -21,6 +23,7 @@ class CourseBookingRes {
         ? new Transaction.fromJson(json['transaction'])
         : null;
     clientSecret = json['clientSecret'];
+    stripeAccountId = json['stripeAccountId'];
     statusCode = json['statusCode'];
     message = json['message'];
   }
@@ -33,6 +36,7 @@ class CourseBookingRes {
       data['transaction'] = this.transaction!.toJson();
     }
     data['clientSecret'] = this.clientSecret;
+    data['stripeAccountId'] = this.stripeAccountId;
     return data;
   }
 }
@@ -45,7 +49,7 @@ class Transaction {
   String? transactionStatus;
   String? stripePaymentIntentId;
   int? coursePrice;
-  int? coursePlatformCommissionPercentage;
+  dynamic? coursePlatformCommissionPercentage;
 
   Transaction(
       {this.id,

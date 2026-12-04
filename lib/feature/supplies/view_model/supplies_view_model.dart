@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/data/local_storage.dart';
+import 'package:di360_flutter/feature/supplies/model/checkout_place_res.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
@@ -9,6 +10,8 @@ import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_categories.dart';
+import 'package:di360_flutter/feature/supplies/model/online_payment_res.dart';
+import 'package:di360_flutter/feature/supplies/model/payment_status_res.dart';
 import 'package:di360_flutter/feature/supplies/model/shipping_charges_res.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_practice.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_res.dart';
@@ -55,8 +58,18 @@ class SuppliesViewModel extends ChangeNotifier {
   final FocusNode locationFocusNode = FocusNode();
 
   CheckoutResponse? checkoutResponse;
+  OnlinePaymentRes? onlinePaymentRes;
+  CheckoutPlaceRes? checkoutPlaceRes;
+  PaymentStatusRes? paymentStatusRes;
 
   bool isFilterApplied = false;
+
+  String paymentMode = "account";
+
+  void setPaymentMode(String value) {
+    paymentMode = value;
+    notifyListeners();
+  }
 
   void setFilterApplied(bool val) {
     isFilterApplied = val;
@@ -111,11 +124,61 @@ class SuppliesViewModel extends ChangeNotifier {
   // selected promotion per variant: scopedPromotion.id | 'supply'
   final Map<String, String?> _selectedPromotion = {};
 
-  String? getSelectedPromotion(String variantId) => _selectedPromotion[variantId];
+  String? getSelectedPromotion(String variantId) =>
+      _selectedPromotion[variantId];
 
   void setSelectedPromotion(String variantId, String? value) {
     _selectedPromotion[variantId] = value;
     notifyListeners();
+  }
+
+  // Resolves the actual promotion ID to send to the API for a given variant.
+  // Returns supply promotion ID if 'supply' selected, scoped promotion ID otherwise.
+  String? resolvePromotionId(
+    String variantId,
+    Supplies? suppliesDetails,
+    List<ScopedPromotions>? scopedList,
+  ) {
+    final selectedId = getSelectedPromotion(variantId);
+    if (selectedId == 'supply') {
+      return suppliesDetails?.supplyPromotionItems
+          ?.firstWhere(
+            (item) =>
+                item.supplyPromotion?.config?.appliesVariantIds
+                        ?.contains(variantId) ==
+                    true &&
+                item.supplyPromotion?.isActive == true,
+            orElse: () => SupplyPromotionItems(),
+          )
+          .supplyPromotion
+          ?.id;
+    }
+    final activeScopedList = (scopedList ?? [])
+        .where((sp) =>
+            sp.isActive == true &&
+            sp.suppliersId == suppliesDetails?.dentalSuppliersId &&
+            (sp.categoryId == suppliesDetails?.supplyCategoryId ||
+                sp.brandId == suppliesDetails?.supplyBrandId))
+        .toList();
+    if (activeScopedList.isEmpty) {
+      // fall back to supply promotion if no scoped available
+      return suppliesDetails?.supplyPromotionItems
+          ?.firstWhere(
+            (item) =>
+                item.supplyPromotion?.config?.appliesVariantIds
+                        ?.contains(variantId) ==
+                    true &&
+                item.supplyPromotion?.isActive == true,
+            orElse: () => SupplyPromotionItems(),
+          )
+          .supplyPromotion
+          ?.id;
+    }
+    return activeScopedList
+            .where((sp) => sp.id == selectedId)
+            .firstOrNull
+            ?.id ??
+        activeScopedList.first.id;
   }
 
   //cart quantity
@@ -336,7 +399,8 @@ class SuppliesViewModel extends ChangeNotifier {
   }
 
   Future<void> addToCart(BuildContext context, String supplyId,
-      String supplyVariantId, int quantity) async {
+      String supplyVariantId, int quantity,
+      {String? promotionId}) async {
     Loaders.circularShowLoader(context);
 
     final variables = {
@@ -344,6 +408,7 @@ class SuppliesViewModel extends ChangeNotifier {
         "supply_id": supplyId,
         "supply_variant_id": supplyVariantId,
         "quantity": quantity,
+        if (promotionId != null) "supply_promotion_id": promotionId,
       }
     };
 
@@ -505,8 +570,9 @@ class SuppliesViewModel extends ChangeNotifier {
   Future<void> addMultipleProductsToCart(
     BuildContext context,
     String supplyId,
-    List<SupplyVariants> variants,
-  ) async {
+    List<SupplyVariants> variants, {
+    Supplies? suppliesDetails,
+  }) async {
     final selectedVariants = variants.where((variant) {
       return variant.id != null &&
           variant.id!.isNotEmpty &&
@@ -534,6 +600,8 @@ class SuppliesViewModel extends ChangeNotifier {
         final variantId = variant.id!;
         final quantity = getQuantity(variantId);
         final existingCartItem = existingCartItems[variantId];
+        final promotionId =
+            resolvePromotionId(variantId, suppliesDetails, scopedPromotions);
 
         if (existingCartItem?.id != null) {
           await increaseQuantityById(
@@ -543,11 +611,17 @@ class SuppliesViewModel extends ChangeNotifier {
             showLoader: false,
             refreshCart: false,
           );
+          // update promotion on existing cart item if it changed
+          if (promotionId != null &&
+              promotionId != existingCartItem.supplyPromotionId) {
+            await applyPromotion(existingCartItem?.id ?? "", promotionId);
+          }
         } else {
           newObjects.add({
             "supply_id": supplyId,
             "supply_variant_id": variantId,
             "quantity": quantity,
+            if (promotionId != null) "supply_promotion_id": promotionId,
           });
         }
       }
@@ -1163,6 +1237,62 @@ class SuppliesViewModel extends ChangeNotifier {
     priceRange = const RangeValues(0, 10000);
     priceSelected = false;
     setFilterApplied(false);
+    notifyListeners();
+  }
+
+  Future<void> applyPromotion(String supplyId, String promotionId) async {
+    final res = await repo
+        .applyPromotion({"id": supplyId, "supply_promotion_id": promotionId});
+  }
+
+  Future<void> onlinePayment(BuildContext context) async {
+    final checkoutData = checkoutResponse;
+    Loaders.circularShowLoader(context);
+    final variables = {
+      "supplier_id": checkoutData?.supplierId,
+      "cart_item_ids":
+          checkoutData?.lines?.map((line) => line.cartItemId).toList(),
+      "address_id": selectedAddressId,
+      "shipping_method": shippingMethod == "standard" ? "STANDARD" : "EXPRESS",
+      "payment_mode": "ONLINE",
+      "expected_total_cents": checkoutData?.totalCents,
+    };
+    print("onlinePayment variables*********$variables");
+    final res = await repo.onlinePayment(variables);
+    Loaders.circularHideLoader(context);
+    if (res != null) {
+      onlinePaymentRes = res;
+      notifyListeners();
+      navigationService.navigateTo(RouteList.secureOnlinePaymentView);
+    }
+  }
+
+  Future<void> checkoutPlace(BuildContext context) async {
+    final checkoutData = checkoutResponse;
+    Loaders.circularShowLoader(context);
+    final variables = {
+      "supplier_id": checkoutData?.supplierId,
+      "cart_item_ids":
+          checkoutData?.lines?.map((line) => line.cartItemId).toList(),
+      "address_id": selectedAddressId,
+      "shipping_method": shippingMethod == "standard" ? "STANDARD" : "EXPRESS",
+      "payment_mode": "ONLINE",
+      "expected_total_cents": checkoutData?.totalCents,
+    };
+    print("checkoutPlace variables*********$variables");
+    final res = await repo.checkoutPlace(variables);
+    Loaders.circularHideLoader(context);
+    if (res != null) {
+      checkoutPlaceRes = res;
+      notifyListeners();
+    }
+  }
+
+  Future<void> paymentStatus(String id,BuildContext context) async {
+    Loaders.circularShowLoader(context);
+    final res = await repo.paymentStatus(id);
+    paymentStatusRes = res;
+    Loaders.circularHideLoader(context);
     notifyListeners();
   }
 }

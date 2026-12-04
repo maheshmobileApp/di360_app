@@ -107,6 +107,8 @@ import 'package:di360_flutter/feature/supllies_module/view/supplies_module_filte
 import 'package:di360_flutter/feature/supllies_module/view/supplies_module_view.dart';
 import 'package:di360_flutter/feature/supplies/view/add_news_address_view.dart';
 import 'package:di360_flutter/feature/supplies/view/order_request_review_view.dart';
+import 'package:di360_flutter/feature/supplies/view/order_success_screen.dart';
+import 'package:di360_flutter/feature/supplies/view/secure_online_payment_view.dart';
 import 'package:di360_flutter/feature/supplies/view/supplies_cart_view.dart';
 import 'package:di360_flutter/feature/supplies/view/supplies_details_view.dart';
 import 'package:di360_flutter/feature/supplies/view/supplies_marketplace_view.dart';
@@ -340,6 +342,7 @@ class Routes {
             ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
         return SecurePaymentView(courseId: args['course_id'] ?? "");
       },
+      RouteList.secureOnlinePaymentView: (context) => SecureOnlinePaymentView(),
       RouteList.registrationSuccessView: (context) {
         final args =
             ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
@@ -400,7 +403,8 @@ class Routes {
       RouteList.orderFilterView: (context) => OrderFilterView(),
       RouteList.ipAccountPayRequestsView: (context) => IpAccountPayRequestsView(),
       RouteList.purchasedOrderItemsView: (context) => PurchasedOrderItemsView(),
-      RouteList.purchasedOrderItemsFilterView: (context) => PurchasedOrderItemsFilterView()
+      RouteList.purchasedOrderItemsFilterView: (context) => PurchasedOrderItemsFilterView(),
+      RouteList.orderSuccessScreen: (context) => OrderSuccessScreen()
     };
   }
 }

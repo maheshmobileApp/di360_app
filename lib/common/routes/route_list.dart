@@ -106,6 +106,7 @@ class RouteList {
   static const String jobProfileTalentMessage = '/jobProfileTalentMessage';
   static const String reviewPurchaseView = '/eviewPurchaseView';
   static const String securePaymentView = '/securePaymentView';
+  static const String secureOnlinePaymentView = '/secureOnlinePaymentView';
   static const String registrationSuccessView = '/registrationSuccessView';
   static const String courseBookingDetails = '/courseBookingDetails';
   static const String notificationFilterView = '/notificationFilterView';
@@ -136,4 +137,5 @@ class RouteList {
   static const String purchasedOrderItemsView = '/purchasedOrderItemsView';
   static const String purchasedOrderItemsFilterView =
       '/purchasedOrderItemsFilterView';
+  static const String orderSuccessScreen = '/orderSuccessScreen';
 }
