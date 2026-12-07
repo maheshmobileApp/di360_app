@@ -394,10 +394,10 @@ class Config {
 }
 
 class Tiers {
-  int? d;
-  int? q;
-  int? buyQty;
-  int? discountPct;
+  dynamic? d;
+  dynamic? q;
+  dynamic? buyQty;
+  dynamic? discountPct;
 
   Tiers({this.d, this.q});
 

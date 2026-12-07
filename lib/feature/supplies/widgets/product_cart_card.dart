@@ -271,15 +271,18 @@ double _offerPrice(
 }
 
 int _discount(
-    String type, Tiers? matchedTier, SupplyPromotion? supplyPromotion) {
+  String type,
+  Tiers? matchedTier,
+  SupplyPromotion? supplyPromotion,
+) {
   if (type == PromotionType.percentageDiscount.value) {
-    return matchedTier?.d ?? 0;
+    return matchedTier?.d?.toInt() ?? 0;
   } else if (type == PromotionType.fixedAmountDiscount.value) {
     return supplyPromotion?.config?.amountOff ?? 0;
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
-    return matchedTier?.d ?? 0;
+    return matchedTier?.d?.toInt() ?? 0;
   } else if (type == PromotionType.buyXGetYOff.value) {
-    return matchedTier?.discountPct ?? 0;
+    return matchedTier?.discountPct?.toInt() ?? 0;
   } else if (type == PromotionType.clearanceDiscount.value) {
     return supplyPromotion?.config?.percentOff ?? 0;
   }

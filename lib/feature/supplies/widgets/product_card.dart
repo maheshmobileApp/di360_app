@@ -302,7 +302,7 @@ String _promoText(SupplyPromotion? offerDetails) {
   } else if (offer == PromotionType.buyXGetYOff.value) {
     return "BUY $count GET $discount% OFF";
   } else if (offer == PromotionType.buyXGetYFree.value) {
-    return "CATEGORY";
+    return "buyXGetYFree";
   }else if (offer == PromotionType.clearanceDiscount.value) {
     return "CLEARANCE SALE - $discount % OFF";
   }
