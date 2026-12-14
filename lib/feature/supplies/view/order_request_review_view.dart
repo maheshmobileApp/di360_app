@@ -4,6 +4,7 @@ import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/delivery_and_notes_card.dart';
+import 'package:di360_flutter/feature/supplies/widgets/free_items_card.dart';
 import 'package:di360_flutter/feature/supplies/widgets/order_summary_card.dart';
 import 'package:di360_flutter/feature/supplies/widgets/payment_mode_card.dart';
 import 'package:di360_flutter/feature/supplies/widgets/selected_item_card.dart';
@@ -169,6 +170,7 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                   SizedBox(
                     height: 10,
                   ),
+                  FreeItemsCard(supplyCarts: proceedItems, lines: lines),
                   DeliveryAndNotesCard(),
                   PaymentModeCard(),
                   OrderSummaryCard(
@@ -192,8 +194,6 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                       onPressed: () async {
                         if (vm.paymentMode == "online") {
                           await vm.onlinePayment(context);
-                           
-                          
                         } else {
                           if (vm.checkAddressDetails()) if (vm
                               .checkPaymentDetails()) {

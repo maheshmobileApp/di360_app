@@ -69,7 +69,7 @@ class AvailableOptionsCard extends StatelessWidget {
           sp.isActive == true &&
           (sp.categoryId == suppliesDetails?.supplyCategoryId ||
               sp.brandId == suppliesDetails?.supplyBrandId)).toList();
-      final finalTier = type == PromotionType.buyXGetYOff.value
+      final finalTier = (type == PromotionType.buyXGetYOff.value || type == PromotionType.buyXGetYFree.value)
           ? matchedTierBuyXgetYPer
           : matchedTier;
       final supplyTierMet = promotion != null && _offerEligiable(type, finalTier, null);
@@ -211,7 +211,7 @@ class _VariantCard extends StatelessWidget {
             (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
                 ? t
                 : best);
-    final finalMatchedTier = type == PromotionType.buyXGetYOff.value
+    final finalMatchedTier = (type == PromotionType.buyXGetYOff.value || type == PromotionType.buyXGetYFree.value)
         ? matchedTierBuyXgetYPer
         : matchedTier;
 
@@ -228,11 +228,11 @@ class _VariantCard extends StatelessWidget {
             (next, t) => next == null || (t.buyQty ?? 0) < (next.buyQty ?? 0)
                 ? t
                 : next);
-    final finalNextTier = type == PromotionType.buyXGetYOff.value
+    final finalNextTier = (type == PromotionType.buyXGetYOff.value || type == PromotionType.buyXGetYFree.value)
         ? nextTierBuyXgetYPer
         : nextTier;
 
-    final int quantity = type == PromotionType.buyXGetYOff.value
+    final int quantity = (type == PromotionType.buyXGetYOff.value || type == PromotionType.buyXGetYFree.value)
         ? finalMatchedTier?.buyQty ?? (tiers.firstOrNull?.buyQty ?? 0)
         : finalMatchedTier?.q ?? (tiers.firstOrNull?.q ?? 0);
     final int supplyDiscount = _discount(type, finalMatchedTier, supplyPromotion);
@@ -283,12 +283,12 @@ class _VariantCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Show selector when any promotions are available
-                  if (hasScopedPromotion || supplyTierMet)
+                  //if (hasScopedPromotion || supplyTierMet)
                     _PromotionSelector(
                       variantId: variantId,
                       resolvedId: resolvedId,
                       activeScopedList: activeScopedList,
-                      supplyPromotion: supplyTierMet ? supplyPromotion : null,
+                      supplyPromotion:  supplyPromotion,
                       supplyDiscount: supplyDiscount,
                       type: type,
                       vm: vm,
@@ -301,7 +301,7 @@ class _VariantCard extends StatelessWidget {
                   _varientText(
                     "Price",
                     "\$ ${offerEligiable ? offerPrice.toStringAsFixed(2) : price.toStringAsFixed(2)}",
-                    price: offerEligiable ? price : 0.0,
+                    price: (offerEligiable && type != PromotionType.buyXGetYFree.value) ? price : 0.0,
                   ),
                   _varientText(
                     "Total",
@@ -378,7 +378,7 @@ class _PromotionSelector extends StatelessWidget {
                 _promoChip(
                   label: type == PromotionType.fixedAmountDiscount.value
                       ? "\$$supplyDiscount off"
-                      : "$supplyDiscount% off",
+                      : (type == PromotionType.buyXGetYFree.value) ? "Buy X Get Y Free": "$supplyDiscount% off",
                   isSelected: resolvedId == 'supply',
                   onTap: () => vm.setSelectedPromotion(variantId, 'supply'),
                 ),
@@ -608,6 +608,8 @@ bool _offerEligiable(
         matchedTier != null) return true;
     if (type == PromotionType.fixedAmountDiscount.value) return true;
     if (type == PromotionType.buyXGetYOff.value && matchedTier != null)
+      return true;
+    if (type == PromotionType.buyXGetYFree.value && matchedTier != null)
       return true;
     if (type == PromotionType.clearanceDiscount.value) return true;
     return false;

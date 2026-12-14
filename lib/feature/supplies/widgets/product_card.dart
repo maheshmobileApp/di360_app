@@ -18,7 +18,7 @@ class ProductCard extends StatelessWidget {
   final bool viewOption;
   final bool isFavourited;
   final List<SupplyPromotionItems>? promotion;
-  final String variantId;
+  final List<String?> variantIds;
 
   const ProductCard(
       {super.key,
@@ -31,7 +31,7 @@ class ProductCard extends StatelessWidget {
       this.viewOption = false,
       this.isFavourited = false,
       required this.promotion,
-      required this.variantId});
+      required this.variantIds});
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +39,7 @@ class ProductCard extends StatelessWidget {
         ?.firstWhere(
           (item) =>
               item.supplyPromotion?.config?.appliesVariantIds
-                      ?.contains(variantId) ==
+                      ?.any((id) => variantIds.contains(id)) ==
                   true &&
               item.supplyPromotion?.isActive == true,
           orElse: () => SupplyPromotionItems(),
@@ -251,26 +251,48 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
               )),
-          if (promotion?.isNotEmpty == true)
+          if (offer != null)
             Positioned(
-                top: 100,
+                top: 70,
                 left: 4,
-                child: Container(
-                  decoration: BoxDecoration(
-                      color: const Color.fromARGB(255, 236, 5, 71),
-                      borderRadius: BorderRadius.all(Radius.circular(4))),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    child: Text(
-                      _promoText(offer),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyles.bold1(
-                          color: AppColors.whiteColor, fontSize: 8),
-                    ),
-                  ),
-                )),
+                child: offer.type == PromotionType.buyXGetYFree.value
+                    ? Container(
+                        width: 65,
+                        height: 65,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: Color.fromARGB(255, 236, 5, 71),
+                          shape: BoxShape.circle,
+                        ),
+                        padding: const EdgeInsets.all(6),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            "Buy 1\nGet 1\nFree!",
+                            textAlign: TextAlign.center,
+                            style: TextStyles.bold1(
+                              color: AppColors.whiteColor,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Container(
+                        decoration: BoxDecoration(
+                            color: const Color.fromARGB(255, 236, 5, 71),
+                            borderRadius: BorderRadius.all(Radius.circular(4))),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 2),
+                          child: Text(
+                            _promoText(offer),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyles.bold1(
+                                color: AppColors.whiteColor, fontSize: 8),
+                          ),
+                        ),
+                      )),
           Positioned(
               top: 10,
               right: 10,
@@ -303,25 +325,40 @@ String _promoText(SupplyPromotion? offerDetails) {
     return "BUY $count GET $discount% OFF";
   } else if (offer == PromotionType.buyXGetYFree.value) {
     return "buyXGetYFree";
-  }else if (offer == PromotionType.clearanceDiscount.value) {
+  } else if (offer == PromotionType.clearanceDiscount.value) {
     return "CLEARANCE SALE - $discount % OFF";
   }
   return "";
 }
 
 int _getDiscount(SupplyPromotion? offerDetails) {
-  final offer = offerDetails?.type;
+  if (offerDetails == null) return 0;
 
-  if (offer == PromotionType.fixedAmountDiscount.value) {
-    return offerDetails?.config?.amountOff ?? 0;
-  } else if (offer == PromotionType.percentageDiscount.value) {
-    return offerDetails?.config?.tiers?.firstOrNull?.d ?? 0;
-  } else if (offer == PromotionType.bulkAndVolumeDiscount.value) {
-    return offerDetails?.config?.tiers?.firstOrNull?.d ?? 0;
-  } else if (offer == PromotionType.buyXGetYOff.value) {
-    return offerDetails?.config?.tiers?.firstOrNull?.discountPct ?? 0;
-  } else if (offer == PromotionType.clearanceDiscount.value) {
-    return offerDetails?.config?.percentOff ?? 0;
+  final type = offerDetails.type;
+  final config = offerDetails.config;
+
+  if (type == PromotionType.fixedAmountDiscount.value) {
+    return config?.amountOff ?? 0;
   }
+
+  if (type == PromotionType.percentageDiscount.value ||
+      type == PromotionType.bulkAndVolumeDiscount.value) {
+    return config?.tiers
+            ?.map((tier) => tier.d ?? 0)
+            .fold<int>(0, (max, value) => value > max ? value : max) ??
+        0;
+  }
+
+  if (type == PromotionType.buyXGetYOff.value) {
+    return config?.tiers
+            ?.map((tier) => tier.discountPct ?? 0)
+            .fold<int>(0, (max, value) => value > max ? value : max) ??
+        0;
+  }
+
+  if (type == PromotionType.clearanceDiscount.value) {
+    return config?.percentOff ?? 0;
+  }
+
   return 0;
 }

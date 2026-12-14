@@ -7,6 +7,7 @@ import 'package:di360_flutter/feature/supplies/model/dental_professional_address
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_categories.dart';
@@ -16,6 +17,7 @@ import 'package:di360_flutter/feature/supplies/model/shipping_charges_res.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_practice.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_res.dart';
 import 'package:di360_flutter/feature/supplies/model/supply_brands_res.dart';
+import 'package:di360_flutter/feature/supplies/model/sync_product_free_items_res.dart';
 import 'package:di360_flutter/feature/supplies/repository/supplies_repo_impl.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
@@ -61,6 +63,8 @@ class SuppliesViewModel extends ChangeNotifier {
   OnlinePaymentRes? onlinePaymentRes;
   CheckoutPlaceRes? checkoutPlaceRes;
   PaymentStatusRes? paymentStatusRes;
+
+  SyncProductFreeItemsData? syncProductFreeItemsData;
 
   bool isFilterApplied = false;
 
@@ -627,6 +631,7 @@ class SuppliesViewModel extends ChangeNotifier {
       }
 
       if (newObjects.isNotEmpty) {
+        print("NewObjects ******$newObjects");
         await repo.addMultipleProductsToCart({"objects": newObjects});
       }
       suppliesCartData = await repo.getSupplyCarts();
@@ -650,7 +655,9 @@ class SuppliesViewModel extends ChangeNotifier {
       final isSelected = _selectedProducts[item.id] ?? false;
 
       if (isSelected) {
-        final price = item.supplyVariant?.calaculatedPrice ?? 0;
+        final price = item.supply?.priceType == "inclusive"
+            ? item.supplyVariant?.sellingPrice ?? 0
+            : item.supplyVariant?.calaculatedPrice ?? 0;
         final quantity = item.quantity ?? 0;
 
         total += price * quantity;
@@ -969,7 +976,7 @@ class SuppliesViewModel extends ChangeNotifier {
     if (res.message == null) {
       checkoutResponse = res;
     } else {
-      scaffoldMessenger(res.message!);
+      //scaffoldMessenger(res.message!);
     }
 
     Loaders.circularHideLoader(context);
@@ -1288,11 +1295,130 @@ class SuppliesViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> paymentStatus(String id,BuildContext context) async {
+  Future<void> paymentStatus(String id, BuildContext context) async {
     Loaders.circularShowLoader(context);
     final res = await repo.paymentStatus(id);
     paymentStatusRes = res;
     Loaders.circularHideLoader(context);
+    notifyListeners();
+  }
+
+  Map<String, int> freeItemCounts = {};
+
+  String freeItemKey(String supplyId, String productId) {
+    return '${supplyId}_$productId';
+  }
+
+  void increaseFreeItemCount(
+    String supplyId,
+    String productId, {
+    required String supplyVariantId,
+    required String supplyCartId,
+  }) {
+    final key = freeItemKey(supplyId, productId);
+
+    freeItemCounts[key] = (freeItemCounts[key] ?? 0) + 1;
+
+    _updateFreeVariantsObject(
+      supplyId,
+      supplyVariantId,
+      supplyCartId,
+      1,
+    );
+
+    notifyListeners();
+  }
+
+  void decreaseFreeItemCount(
+    String supplyId,
+    String productId, {
+    required String supplyVariantId,
+    required String supplyCartId,
+  }) {
+    final key = freeItemKey(supplyId, productId);
+
+    final count = freeItemCounts[key] ?? 0;
+
+    if (count > 0) {
+      freeItemCounts[key] = count - 1;
+
+      _updateFreeVariantsObject(
+        supplyId,
+        supplyVariantId,
+        supplyCartId,
+        -1,
+      );
+
+      notifyListeners();
+    }
+  }
+
+  void _updateFreeVariantsObject(
+    String supplyId,
+    String variantId,
+    String cartId,
+    int quantityChange,
+  ) {
+    final index = freeVariantsObject.indexWhere(
+      (item) =>
+          item['free_supply_id'] == supplyId &&
+          item['free_supply_variant_id'] == variantId &&
+          item['supply_cart_id'] == cartId,
+    );
+
+    if (index != -1) {
+      final currentQty = freeVariantsObject[index]['quantity'] as int;
+
+      final updatedQty = currentQty + quantityChange;
+
+      if (updatedQty <= 0) {
+        freeVariantsObject.removeAt(index);
+      } else {
+        freeVariantsObject[index]['quantity'] = updatedQty;
+      }
+    } else if (quantityChange > 0) {
+      freeVariantsObject.add({
+        "free_supply_id": supplyId,
+        "free_supply_variant_id": variantId,
+        "quantity": quantityChange,
+        "supply_cart_id": cartId,
+      });
+    }
+  }
+
+  int getFreeItemCount(String supplyId, String productId) {
+    final key = freeItemKey(supplyId, productId);
+    return freeItemCounts[key] ?? 0;
+  }
+
+  int getTotalFreeItemCountByProductId(String productId) {
+  return freeItemCounts.entries
+      .where((entry) => entry.key.endsWith('_$productId'))
+      .fold(0, (total, entry) => total + entry.value);
+}
+
+  int get totalFreeItemCount {
+    return freeItemCounts.values.fold(
+      0,
+      (total, count) => total + count,
+    );
+  }
+
+  List<Map<String, dynamic>> freeVariantsObject = [];
+
+  Future<void> syncProductFreeItems(
+    String cartIds,
+    String promotionId,
+  ) async {
+    final variables = {
+      "cartIds": [cartIds],
+      "promotionId": promotionId,
+      "objects": freeVariantsObject,
+    };
+
+    final res = await repo.syncProductFreeItem(variables);
+
+    syncProductFreeItemsData = res;
     notifyListeners();
   }
 }

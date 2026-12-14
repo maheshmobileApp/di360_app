@@ -95,7 +95,7 @@ class CheckoutResponse {
 
 class Lines {
   String? cartItemId;
-  Null? parentCartItemId;
+  String? parentCartItemId;
   bool? isFree;
   String? supplyId;
   String? variantId;

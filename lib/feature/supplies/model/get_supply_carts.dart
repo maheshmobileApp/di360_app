@@ -62,7 +62,7 @@ class SupplyCarts {
   Supply? supply;
   String? supplyVariantId;
   String? supplyPromotionId;
-  List<Null>? supplyCartFreeItems;
+  List<SupplyCartFreeItems>? supplyCartFreeItems;
   SupplyVariant? supplyVariant;
   String? supplyDealId;
   int? freeQuantity;
@@ -93,12 +93,12 @@ class SupplyCarts {
         json['supply'] != null ? new Supply.fromJson(json['supply']) : null;
     supplyVariantId = json['supply_variant_id'];
     supplyPromotionId = json['supply_promotion_id'];
-    /*if (json['supply_cart_free_items'] != null) {
-      supplyCartFreeItems = <Null>[];
+     if (json['supply_cart_free_items'] != null) {
+      supplyCartFreeItems = <SupplyCartFreeItems>[];
       json['supply_cart_free_items'].forEach((v) {
-        supplyCartFreeItems!.add(new Null.fromJson(v));
+        supplyCartFreeItems!.add(new SupplyCartFreeItems.fromJson(v));
       });
-    }*/
+    }
     supplyVariant = json['supply_variant'] != null
         ? new SupplyVariant.fromJson(json['supply_variant'])
         : null;
@@ -119,10 +119,10 @@ class SupplyCarts {
     }
     data['supply_variant_id'] = this.supplyVariantId;
     data['supply_promotion_id'] = this.supplyPromotionId;
-    /* if (this.supplyCartFreeItems != null) {
+      if (this.supplyCartFreeItems != null) {
       data['supply_cart_free_items'] =
           this.supplyCartFreeItems!.map((v) => v.toJson()).toList();
-    }*/
+    }
     if (this.supplyVariant != null) {
       data['supply_variant'] = this.supplyVariant?.toJson();
     }
@@ -132,6 +132,40 @@ class SupplyCarts {
     return data;
   }
 }
+
+class SupplyCartFreeItems {
+  String? id;
+  String? freeSupplyId;
+  String? freeSupplyVariantId;
+  int? quantity;
+  String? sTypename;
+
+  SupplyCartFreeItems(
+      {this.id,
+      this.freeSupplyId,
+      this.freeSupplyVariantId,
+      this.quantity,
+      this.sTypename});
+
+  SupplyCartFreeItems.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    freeSupplyId = json['free_supply_id'];
+    freeSupplyVariantId = json['free_supply_variant_id'];
+    quantity = json['quantity'];
+    sTypename = json['__typename'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['id'] = this.id;
+    data['free_supply_id'] = this.freeSupplyId;
+    data['free_supply_variant_id'] = this.freeSupplyVariantId;
+    data['quantity'] = this.quantity;
+    data['__typename'] = this.sTypename;
+    return data;
+  }
+}
+
 
 class Supply {
   String? id;
@@ -268,6 +302,35 @@ class SupplyPromotionItems {
   }
 }
 
+class SupplyPromotionItemsTwo {
+  String? supplyId;
+  String? itemRole;
+  Supply? supply;
+  String? sTypename;
+
+  SupplyPromotionItemsTwo(
+      {this.supplyId, this.itemRole, this.supply, this.sTypename});
+
+  SupplyPromotionItemsTwo.fromJson(Map<String, dynamic> json) {
+    supplyId = json['supply_id'];
+    itemRole = json['item_role'];
+    supply =
+        json['supply'] != null ? new Supply.fromJson(json['supply']) : null;
+    sTypename = json['__typename'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['supply_id'] = this.supplyId;
+    data['item_role'] = this.itemRole;
+    if (this.supply != null) {
+      data['supply'] = this.supply!.toJson();
+    }
+    data['__typename'] = this.sTypename;
+    return data;
+  }
+}
+
 class SupplyPromotion {
   String? id;
   String? type;
@@ -280,6 +343,7 @@ class SupplyPromotion {
   String? startDate;
   String? endDate;
   int? usedCount;
+  List<SupplyPromotionItemsTwo>? supplyPromotionItems;
   String? sTypename;
 
   SupplyPromotion(
@@ -294,6 +358,7 @@ class SupplyPromotion {
       this.startDate,
       this.endDate,
       this.usedCount,
+      this.supplyPromotionItems,
       this.sTypename});
 
   SupplyPromotion.fromJson(Map<String, dynamic> json) {
@@ -309,6 +374,12 @@ class SupplyPromotion {
     startDate = json['start_date'];
     endDate = json['end_date'];
     usedCount = json['used_count'];
+    if (json['supply_promotion_items'] != null) {
+      supplyPromotionItems = <SupplyPromotionItemsTwo>[];
+      json['supply_promotion_items'].forEach((v) {
+        supplyPromotionItems!.add(new SupplyPromotionItemsTwo.fromJson(v));
+      });
+    }
 
     sTypename = json['__typename'];
   }
@@ -328,10 +399,10 @@ class SupplyPromotion {
     data['start_date'] = this.startDate;
     data['end_date'] = this.endDate;
     data['used_count'] = this.usedCount;
-    /* if (this.supplyPromotionItems != null) {
+    if (this.supplyPromotionItems != null) {
       data['supply_promotion_items'] =
           this.supplyPromotionItems!.map((v) => v.toJson()).toList();
-    }*/
+    }
     data['__typename'] = this.sTypename;
     return data;
   }
@@ -341,6 +412,7 @@ class Config {
   String? scope;
   List<Tiers>? tiers;
   List<dynamic>? appliesVariantIds;
+  List<dynamic>? freeVariantIds;
   String? applyTo;
   int? minSpend;
   int? amountOff;
@@ -352,6 +424,7 @@ class Config {
       {this.scope,
       this.tiers,
       this.appliesVariantIds,
+      this.freeVariantIds,
       this.applyTo,
       this.minSpend,
       this.amountOff,
@@ -373,6 +446,7 @@ class Config {
     freeSkuType = json['free_sku_type'];
     freeProductId = json['free_product_id'];
     appliesVariantIds = json['applies_variant_ids']?.cast<String>();
+    freeVariantIds = json['free_variant_ids']?.cast<String>();
     percentOff = json['percent_off'];
   }
 
@@ -388,6 +462,7 @@ class Config {
     data['free_sku_type'] = this.freeSkuType;
     data['free_product_id'] = this.freeProductId;
     data['applies_variant_ids'] = this.appliesVariantIds;
+    data['free_variant_ids'] = this.freeVariantIds;
     data['percent_off'] = this.percentOff;
     return data;
   }
@@ -398,6 +473,7 @@ class Tiers {
   dynamic? q;
   dynamic? buyQty;
   dynamic? discountPct;
+  dynamic? freeQty;
 
   Tiers({this.d, this.q});
 
@@ -406,6 +482,7 @@ class Tiers {
     q = json['q'];
     buyQty = json['buyQty'];
     discountPct = json['discountPct'];
+    freeQty = json['freeQty'];
   }
 
   Map<String, dynamic> toJson() {
@@ -414,6 +491,7 @@ class Tiers {
     data['q'] = this.q;
     data['buyQty'] = this.buyQty;
     data['discountPct'] = this.discountPct;
+    data['freeQty'] = this.freeQty;
     return data;
   }
 }

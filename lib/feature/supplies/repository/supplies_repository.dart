@@ -1,10 +1,10 @@
 import 'package:di360_flutter/feature/supplies/model/checkout_place_res.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
-import 'package:di360_flutter/feature/supplies/model/dental_practice_addresses_res.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_categories.dart';
@@ -14,6 +14,7 @@ import 'package:di360_flutter/feature/supplies/model/shipping_charges_res.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_practice.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_res.dart';
 import 'package:di360_flutter/feature/supplies/model/supply_brands_res.dart';
+import 'package:di360_flutter/feature/supplies/model/sync_product_free_items_res.dart';
 
 abstract class SuppliesRepository {
   Future<GetSupplyData> getSuppliers(dynamic variables);
@@ -42,4 +43,5 @@ abstract class SuppliesRepository {
   Future<OnlinePaymentRes> onlinePayment(dynamic variables);
   Future<CheckoutPlaceRes> checkoutPlace(dynamic variables);
   Future<PaymentStatusRes> paymentStatus(String id);
+  Future<SyncProductFreeItemsData> syncProductFreeItem(dynamic variables);
 }

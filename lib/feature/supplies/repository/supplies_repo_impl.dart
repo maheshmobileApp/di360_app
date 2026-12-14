@@ -4,12 +4,16 @@ import 'package:di360_flutter/core/api_constants.dart';
 import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/favourites/queries/delete_favourite_query.dart';
+import 'package:di360_flutter/feature/promotions/model/get_promotions_res.dart'
+    hide GetPromotionsData;
+import 'package:di360_flutter/feature/promotions/querys/get_promotions_query.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_place_res.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_categories.dart';
@@ -19,10 +23,10 @@ import 'package:di360_flutter/feature/supplies/model/shipping_charges_res.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_practice.dart';
 import 'package:di360_flutter/feature/supplies/model/supplier_account_res.dart';
 import 'package:di360_flutter/feature/supplies/model/supply_brands_res.dart';
+import 'package:di360_flutter/feature/supplies/model/sync_product_free_items_res.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_address_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_favourite_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_multiple_products_to_cart_query.dart';
-import 'package:di360_flutter/feature/supplies/queries/add_order_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_supplier_account_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_supplier_account_request.dart';
 import 'package:di360_flutter/feature/supplies/queries/add_to_cart_query.dart';
@@ -38,9 +42,11 @@ import 'package:di360_flutter/feature/supplies/queries/get_shipping_charges_quer
 import 'package:di360_flutter/feature/supplies/queries/get_supplies.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supplies_cart_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supplies_details_query.dart';
+import 'package:di360_flutter/feature/supplies/queries/get_supplies_list_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supply_brands.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supply_categories.dart';
 import 'package:di360_flutter/feature/supplies/queries/increase_quantity_query.dart';
+import 'package:di360_flutter/feature/supplies/queries/sync_product_free_items_query.dart';
 import 'package:di360_flutter/feature/supplies/repository/supplies_repository.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
 
@@ -218,7 +224,7 @@ class SuppliesRepoImpl extends SuppliesRepository {
   }
 
   @override
-  Future<OnlinePaymentRes> onlinePayment(variables) async { 
+  Future<OnlinePaymentRes> onlinePayment(variables) async {
     final url = '${AppConfig.serverBaseUrl}${ApiConst.onlinePayment}';
     final res = await http.post(url, variables, showLoading: true);
     return OnlinePaymentRes.fromJson(res);
@@ -233,8 +239,15 @@ class SuppliesRepoImpl extends SuppliesRepository {
 
   @override
   Future<PaymentStatusRes> paymentStatus(id) async {
-    final url = '${AppConfig.serverBaseUrl}/api/v1/supplies-orders/$id/payment-status';
+    final url =
+        '${AppConfig.serverBaseUrl}/api/v1/supplies-orders/$id/payment-status';
     final res = await http.get(url);
     return PaymentStatusRes.fromJson(res);
+  }
+
+  @override
+  Future<SyncProductFreeItemsData> syncProductFreeItem(variables) async {
+    final res = await http.mutation(syncProductFreeItemsQuery, variables);
+    return SyncProductFreeItemsData.fromJson(res);
   }
 }

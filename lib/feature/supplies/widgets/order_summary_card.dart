@@ -36,13 +36,15 @@ class OrderSummaryCard extends StatelessWidget {
     final double shippingCost = vm.shippingMethod == "express"
         ? (vm.shippingChargesData?.freightRanges?.isNotEmpty == true
             ? (vm.shippingChargesData!.freightRanges!.first.expressPostCost ??
-                25.00)
+                    25)
+                .toDouble()
             : 25.00)
         : (minProducts - uniqueCount == 0)
             ? 0.0
             : (vm.shippingChargesData?.freightRanges?.isNotEmpty == true
                 ? (vm.shippingChargesData!.freightRanges!.first.shippingCost ??
-                    25.00)
+                        25)
+                    .toDouble()
                 : 25.00);
     final totalPrice =
         ((double.tryParse(total) ?? 0) + shippingCost).toStringAsFixed(2);
@@ -208,7 +210,8 @@ String _discountText(
 
     final percentage = (discountCents / grossCents) * 100;
     return "${percentage.toStringAsFixed(0)}% off $quantity units";
-  } else if (discountType == PromotionType.categoryDiscount.value || discountType == PromotionType.brandDiscount.value) {
+  } else if (discountType == PromotionType.categoryDiscount.value ||
+      discountType == PromotionType.brandDiscount.value) {
     if (grossCents == null || grossCents == 0) return "";
 
     final percentage = (discountCents / grossCents) * 100;

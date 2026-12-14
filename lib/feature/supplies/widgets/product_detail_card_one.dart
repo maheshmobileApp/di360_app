@@ -3,8 +3,6 @@ import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
-import 'package:di360_flutter/feature/supplies/widgets/category_tag.dart';
-import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
@@ -61,10 +59,12 @@ class ProductDetailCardOne extends StatelessWidget {
         : matchedTier;
 
     // Scoped promotions — all active ones matching this product's category/brand
-    final activeScopedList = scopedPromotions.where((sp) =>
-        sp.isActive == true &&
-        (sp.categoryId == suppliesDetails?.supplyCategoryId ||
-            sp.brandId == suppliesDetails?.supplyBrandId)).toList();
+    final activeScopedList = scopedPromotions
+        .where((sp) =>
+            sp.isActive == true &&
+            (sp.categoryId == suppliesDetails?.supplyCategoryId ||
+                sp.brandId == suppliesDetails?.supplyBrandId))
+        .toList();
     final hasScopedPromotion = activeScopedList.isNotEmpty;
     final supplyTierMet =
         supplyPromotion != null && _supplyOfferEligiable(type, finalTier);
@@ -83,7 +83,8 @@ class ProductDetailCardOne extends StatelessWidget {
     final offerPrice = offerApplies
         ? (useSupply
             ? _offerPrice(type, basePrice, finalTier, supplyPromotion)
-            : _offerPriceWithScoped(type, basePrice, finalTier, activeScopedForPrice, supplyPromotion))
+            : _offerPriceWithScoped(type, basePrice, finalTier,
+                activeScopedForPrice, supplyPromotion))
         : basePrice;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
@@ -113,17 +114,17 @@ class ProductDetailCardOne extends StatelessWidget {
                   _priceInfoCard(basePrice, offerApplies ? offerPrice : null,
                       suppliesDetails),
                   if (hasScopedPromotion || supplyTierMet)
-                    _PromotionSelectorOne(
-                      variantId: variantId,
-                      resolvedId: resolvedId,
-                      activeScopedList: activeScopedList,
-                      supplyPromotion: supplyTierMet ? supplyPromotion : null,
-                      type: type,
-                      finalTier: finalTier,
-                      addQty: addQty,
-                      suppliesDetails: suppliesDetails,
-                      vm: vm,
-                    ),
+                  _PromotionSelectorOne(
+                    variantId: variantId,
+                    resolvedId: resolvedId,
+                    activeScopedList: activeScopedList,
+                    supplyPromotion: supplyTierMet ? supplyPromotion : null,
+                    type: type,
+                    finalTier: finalTier,
+                    addQty: addQty,
+                    suppliesDetails: suppliesDetails,
+                    vm: vm,
+                  ),
                   /*if ((suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0) >
@@ -168,7 +169,8 @@ class ProductDetailCardOne extends StatelessWidget {
                           );
                           if (promotionId != null &&
                               promotionId != cartItem.supplyPromotionId) {
-                            await vm.applyPromotion(cartItem.id ?? "", promotionId);
+                            await vm.applyPromotion(
+                                cartItem.id ?? "", promotionId);
                           }
                         } else {
                           await vm.addToCart(
@@ -256,7 +258,8 @@ class ProductDetailCardOne extends StatelessWidget {
   }
 }
 
-_offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
+_offerDetailCard(
+    int count, Supplies? suppliesDetails, SuppliesViewModel vm, int addQuantity) {
   final amount = suppliesDetails?.priceType == "exclusive"
       ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice
       : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice;
@@ -294,30 +297,39 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
 
   final offerApplies = _offerEligiable(
       type,
-      type == PromotionType.buyXGetYOff.value
+      (type == PromotionType.buyXGetYOff.value ||
+              type == PromotionType.buyXGetYFree.value)
           ? matchedTierBuyxGetYper
           : matchedTier);
   final offerPriceVal = _offerPrice(
       type,
       amount,
-      type == PromotionType.buyXGetYOff.value
+      (type == PromotionType.buyXGetYOff.value ||
+              type == PromotionType.buyXGetYFree.value)
           ? matchedTierBuyxGetYper
-          : matchedTier, supplyPromotion);
+          : matchedTier,
+      supplyPromotion);
   final addedQty = vm.getQuantity(suppliesDetails?.id ?? "");
+  final addQty = addQuantity;
   final price = (offerApplies ? offerPriceVal : amount) * addedQty;
-  final needCount = (type == PromotionType.buyXGetYOff.value
+  final needCount = ((type == PromotionType.buyXGetYOff.value ||
+              type == PromotionType.buyXGetYFree.value)
           ? nextTierBuyxGetYper?.buyQty ?? 0
           : nextTier?.q ?? 0) -
       count;
   final savedAmount = (amount - offerPriceVal) * addedQty;
-  final quantity = type == PromotionType.buyXGetYOff.value
+  final quantity = (type == PromotionType.buyXGetYOff.value ||
+          type == PromotionType.buyXGetYFree.value)
       ? matchedTierBuyxGetYper?.buyQty ?? tiers.firstOrNull?.buyQty ?? 0
       : matchedTier?.q ?? tiers.firstOrNull?.q ?? 0;
-  final discount = type == PromotionType.buyXGetYOff.value
+  final discount = (type == PromotionType.buyXGetYOff.value ||
+          type == PromotionType.buyXGetYFree.value)
       ? matchedTierBuyxGetYper?.discountPct ??
           tiers.firstOrNull?.discountPct ??
           0
-      :  type == PromotionType.clearanceDiscount.value ? supplyPromotion?.config?.percentOff ?? 0 : matchedTier?.q ?? tiers.firstOrNull?.d ?? 0;
+      : type == PromotionType.clearanceDiscount.value
+          ? supplyPromotion?.config?.percentOff ?? 0
+          : matchedTier?.q ?? tiers.firstOrNull?.d ?? 0;
 
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -348,7 +360,8 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                               : AppColors.greyLight,
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: Text(_offerText(type, offerApplies),
+                        child: Text(
+                            _offerText(type, offerApplies, tiers, addQty),
                             style: TextStyles.semiBold(
                                 color: offerApplies
                                     ? AppColors.whiteColor
@@ -357,7 +370,7 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                     Expanded(
                       child: Text(
                           _offerTextForCard(type, offerApplies, quantity,
-                              needCount, discount),
+                              needCount, discount, tiers, addQty),
                           maxLines: 2,
                           style: TextStyles.semiBold(
                               color: offerApplies
@@ -388,7 +401,9 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text("Total for $addedQty", style: TextStyles.regular2()),
-                    if (offerApplies && addedQty > 0)
+                    if (offerApplies &&
+                        addedQty > 0 &&
+                        type != PromotionType.buyXGetYFree.value)
                       Text("\$ ${(amount * addedQty).toStringAsFixed(2)}",
                           style: TextStyles.regular1(
                             decoration: TextDecoration.lineThrough,
@@ -401,7 +416,9 @@ _offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm) {
                   children: [
                     Text("\$ ${price.toStringAsFixed(2)}",
                         style: TextStyles.bold4(color: AppColors.primaryColor)),
-                    if (offerApplies && addedQty > 0)
+                    if (offerApplies &&
+                        addedQty > 0 &&
+                        type != PromotionType.buyXGetYFree.value)
                       Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6.0, vertical: 2.0),
@@ -631,14 +648,14 @@ class _PromotionSelectorOne extends StatelessWidget {
                 _promoChip(
                   label: type == PromotionType.fixedAmountDiscount.value
                       ? "\$$supplyDiscount off"
-                      : "$supplyDiscount% off",
+                      : (type == PromotionType.buyXGetYFree.value) ? "Buy X Get Y Free": "$supplyDiscount% off",
                   isSelected: resolvedId == 'supply',
                   onTap: () => vm.setSelectedPromotion(variantId, 'supply'),
                 ),
             ],
           ),
-          if (supplyPromotion != null && resolvedId != 'supply')
-            _offerDetailCard(addQty, suppliesDetails, vm),
+          if (supplyPromotion != null && resolvedId == 'supply')
+          _offerDetailCard(addQty, suppliesDetails, vm, addQty),
         ],
       ),
     );
@@ -684,11 +701,13 @@ class _PromotionSelectorOne extends StatelessWidget {
 }
 
 bool _supplyOfferEligiable(String type, Tiers? matchedTier) {
-  if (type == PromotionType.percentageDiscount.value) return matchedTier != null;
+  if (type == PromotionType.percentageDiscount.value)
+    return matchedTier != null;
   if (type == PromotionType.fixedAmountDiscount.value) return true;
-  if (type == PromotionType.bulkAndVolumeDiscount.value) return matchedTier != null;
+  if (type == PromotionType.bulkAndVolumeDiscount.value)
+    return matchedTier != null;
   if (type == PromotionType.buyXGetYOff.value) return matchedTier != null;
-    if (type == PromotionType.clearanceDiscount.value) return true;
+  if (type == PromotionType.clearanceDiscount.value) return true;
   return false;
 }
 
@@ -698,8 +717,8 @@ bool _offerEligiableWithScoped(
   return _supplyOfferEligiable(type, matchedTier);
 }
 
-double _offerPriceWithScoped(
-    String type, double price, Tiers? matchedTier, ScopedPromotions? scoped, SupplyPromotion? supplyPromotion) {
+double _offerPriceWithScoped(String type, double price, Tiers? matchedTier,
+    ScopedPromotions? scoped, SupplyPromotion? supplyPromotion) {
   if (scoped?.isActive == true) {
     return price * (1 - (scoped!.config?.percentOff ?? 0) / 100);
   }
@@ -717,14 +736,19 @@ bool _offerEligiable(String type, Tiers? matchedTier) {
     return matchedTier != null;
   } else if (type == PromotionType.clearanceDiscount.value) {
     return true;
+  } else if (type == PromotionType.buyXGetYFree.value) {
+    return matchedTier != null;
   }
   return false;
 }
 
-double _offerPrice(String type, double price, Tiers? matchedTier,SupplyPromotion? supplyPromotion) {
+double _offerPrice(String type, double price, Tiers? matchedTier,
+    SupplyPromotion? supplyPromotion) {
   final discount = type == PromotionType.buyXGetYOff.value
       ? matchedTier?.discountPct ?? 0
-      :  type == PromotionType.clearanceDiscount.value ? supplyPromotion?.config?.percentOff ?? 0 :matchedTier?.d ?? 0;
+      : type == PromotionType.clearanceDiscount.value
+          ? supplyPromotion?.config?.percentOff ?? 0
+          : matchedTier?.d ?? 0;
   if (type == PromotionType.percentageDiscount.value) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
@@ -739,7 +763,20 @@ double _offerPrice(String type, double price, Tiers? matchedTier,SupplyPromotion
   return price;
 }
 
-String _offerText(String type, bool offerApplied) {
+String _offerText(
+    String type, bool offerApplied, List<Tiers> tiers, int addQty) {
+  final matchedBuyXGetYFreeTier =
+      tiers.where((tier) => (tier.buyQty ?? 0) <= addQty).fold<Tiers?>(
+            null,
+            (best, tier) =>
+                best == null || tier.buyQty > best.buyQty ? tier : best,
+          );
+  final lowestBuyXGetYFreeTier = tiers.isNotEmpty
+      ? tiers.reduce((a, b) => (a.buyQty ?? 0) < (b.buyQty ?? 0) ? a : b)
+      : null;
+  final buyXGetYFreeTier = matchedBuyXGetYFreeTier ?? lowestBuyXGetYFreeTier;
+  final x = buyXGetYFreeTier?.buyQty ?? 1;
+  final y = buyXGetYFreeTier?.freeQty ?? 1;
   if (type == PromotionType.percentageDiscount.value) {
     return offerApplied ? "PERCENTAGE OFF" : "OFFER";
   } else if (type == PromotionType.fixedAmountDiscount.value) {
@@ -750,12 +787,27 @@ String _offerText(String type, bool offerApplied) {
     return offerApplied ? "BUY X GET Y% OFF" : "OFFER";
   } else if (type == PromotionType.clearanceDiscount.value) {
     return "CLEARANCE";
+  } else if (type == PromotionType.buyXGetYFree.value) {
+    return offerApplied ? "BUY $x GET $y" : "OFFER";
   }
   return "";
 }
 
-String _offerTextForCard(
-    String type, bool offerApplied, int quantity, int needCount, int discount) {
+String _offerTextForCard(String type, bool offerApplied, int quantity,
+    int needCount, int discount, List<Tiers> tiers, int addQty) {
+  final matchedBuyXGetYFreeTier =
+      tiers.where((tier) => (tier.buyQty ?? 0) <= addQty).fold<Tiers?>(
+            null,
+            (best, tier) =>
+                best == null || tier.buyQty > best.buyQty ? tier : best,
+          );
+  final lowestBuyXGetYFreeTier = tiers.isNotEmpty
+      ? tiers.reduce((a, b) => (a.buyQty ?? 0) < (b.buyQty ?? 0) ? a : b)
+      : null;
+  final buyXGetYFreeTier = matchedBuyXGetYFreeTier ?? lowestBuyXGetYFreeTier;
+  final x = buyXGetYFreeTier?.buyQty ?? 1;
+  final y = buyXGetYFreeTier?.freeQty ?? 1;
+
   if (type == PromotionType.percentageDiscount.value) {
     return offerApplied
         ? "Buy $quantity+, get $discount% off (applied)"
@@ -772,6 +824,10 @@ String _offerTextForCard(
         : "Buy another 1 to get $discount% off";
   } else if (type == PromotionType.clearanceDiscount.value) {
     return "$discount% off - clearance";
+  } else if (type == PromotionType.buyXGetYFree.value) {
+    return offerApplied
+        ? "$x paid ? $y free available. Choose free variants at checkout"
+        : "Add $x more to unlock: Buy $x+, get $y free";
   }
   return "";
 }
