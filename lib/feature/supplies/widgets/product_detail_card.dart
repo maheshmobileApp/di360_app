@@ -81,14 +81,18 @@ _priceInfoCard(Supplies? suppliesDetails) {
   final priceType = suppliesDetails?.priceType ?? "";
   final prices = (suppliesDetails?.supplyVariants ?? [])
       .map((v) {
-        final raw = priceType == "exclusive" ? v.calaculatedPrice : v.sellingPrice;
-        return raw is num ? raw.toDouble() : double.tryParse(raw?.toString() ?? '') ?? 0.0;
+        final raw =
+            priceType == "exclusive" ? v.calaculatedPrice : v.sellingPrice;
+        return raw is num
+            ? raw.toDouble()
+            : double.tryParse(raw?.toString() ?? '') ?? 0.0;
       })
       .where((p) => p > 0)
       .toList();
   if (prices.isEmpty) return const SizedBox.shrink();
   final minPrice = prices.reduce((a, b) => a < b ? a : b);
   final maxPrice = prices.reduce((a, b) => a > b ? a : b);
+  final isSame = minPrice == maxPrice;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -96,7 +100,7 @@ _priceInfoCard(Supplies? suppliesDetails) {
         height: 6,
       ),
       Text(
-        "\$ ${minPrice.toStringAsFixed(2)} - \$ ${maxPrice.toStringAsFixed(2)}",
+        isSame ? "\$ ${minPrice.toStringAsFixed(2)}" : "\$ ${minPrice.toStringAsFixed(2)} - \$ ${maxPrice.toStringAsFixed(2)}",
         style: TextStyles.semiBold(fontSize: 20, color: AppColors.primaryColor),
       ),
       Text("Price varies by selected size",

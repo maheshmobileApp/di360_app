@@ -374,21 +374,21 @@ class _PromotionSelector extends StatelessWidget {
                   onTap: () => vm.setSelectedPromotion(variantId, sp.id),
                 );
               }),
-              if (supplyPromotion != null)
+              /*if (supplyPromotion != null)
                 _promoChip(
                   label: type == PromotionType.fixedAmountDiscount.value
                       ? "\$$supplyDiscount off"
                       : (type == PromotionType.buyXGetYFree.value) ? "Buy X Get Y Free": "$supplyDiscount% off",
                   isSelected: resolvedId == 'supply',
                   onTap: () => vm.setSelectedPromotion(variantId, 'supply'),
-                ),
+                ),*/
             ],
           ),
-          if (supplyPromotion != null && resolvedId == 'supply')
+          if (supplyPromotion != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8.0),
               child: PromotionTag(
-                supplyPromotion: supplyPromotion!,
+                supplyPromotion: supplyPromotion,
                 quantity: quantity,
                 type: type,
                 discount: supplyDiscount,

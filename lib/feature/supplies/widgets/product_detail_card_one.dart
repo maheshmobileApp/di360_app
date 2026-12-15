@@ -113,12 +113,13 @@ class ProductDetailCardOne extends StatelessWidget {
                   _infoDetailColumn(suppliesDetails),
                   _priceInfoCard(basePrice, offerApplies ? offerPrice : null,
                       suppliesDetails),
-                  if (hasScopedPromotion || supplyTierMet)
+                  //if (hasScopedPromotion || supplyTierMet)
                   _PromotionSelectorOne(
                     variantId: variantId,
                     resolvedId: resolvedId,
                     activeScopedList: activeScopedList,
-                    supplyPromotion: supplyTierMet ? supplyPromotion : null,
+                    supplyPromotion:
+                        supplyPromotion, //supplyTierMet ? supplyPromotion : null,
                     type: type,
                     finalTier: finalTier,
                     addQty: addQty,
@@ -258,8 +259,8 @@ class ProductDetailCardOne extends StatelessWidget {
   }
 }
 
-_offerDetailCard(
-    int count, Supplies? suppliesDetails, SuppliesViewModel vm, int addQuantity) {
+_offerDetailCard(int count, Supplies? suppliesDetails, SuppliesViewModel vm,
+    int addQuantity) {
   final amount = suppliesDetails?.priceType == "exclusive"
       ? suppliesDetails?.supplyVariants?.firstOrNull?.calaculatedPrice
       : suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice;
@@ -513,7 +514,7 @@ _priceInfoCard(
         decoration: BoxDecoration(
             color:
                 (suppliesDetails?.supplyVariants?.firstOrNull?.availableStock ??
-                            0) <
+                            0) <=
                         0
                     ? AppColors.redColor.withOpacity(0.1)
                     : AppColors.greenColor.withOpacity(0.1),
@@ -521,7 +522,7 @@ _priceInfoCard(
             border: Border.all(
                 color: (suppliesDetails
                                 ?.supplyVariants?.firstOrNull?.availableStock ??
-                            0) <
+                            0) <=
                         0
                     ? AppColors.redColor
                     : AppColors.greenColor,
@@ -530,14 +531,14 @@ _priceInfoCard(
           padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
           child: Text(
               (suppliesDetails?.supplyVariants?.firstOrNull?.availableStock ??
-                          0) <
+                          0) <=
                       0
                   ? "Out of stock"
                   : "In Stock",
               style: TextStyles.semiBold(
                   color: (suppliesDetails?.supplyVariants?.firstOrNull
                                   ?.availableStock ??
-                              0) <
+                              0) <=
                           0
                       ? AppColors.redColor
                       : AppColors.greenColor,
@@ -644,18 +645,19 @@ class _PromotionSelectorOne extends StatelessWidget {
                   onTap: () => vm.setSelectedPromotion(variantId, sp.id),
                 );
               }),
-              if (supplyPromotion != null)
+              /*if (supplyPromotion != null)
                 _promoChip(
                   label: type == PromotionType.fixedAmountDiscount.value
                       ? "\$$supplyDiscount off"
                       : (type == PromotionType.buyXGetYFree.value) ? "Buy X Get Y Free": "$supplyDiscount% off",
                   isSelected: resolvedId == 'supply',
                   onTap: () => vm.setSelectedPromotion(variantId, 'supply'),
-                ),
+                ),*/
             ],
           ),
-          if (supplyPromotion != null && resolvedId == 'supply')
-          _offerDetailCard(addQty, suppliesDetails, vm, addQty),
+          //if (supplyPromotion != null && resolvedId == 'supply')
+          if (supplyPromotion != null)
+            _offerDetailCard(addQty, suppliesDetails, vm, addQty),
         ],
       ),
     );
@@ -748,7 +750,9 @@ double _offerPrice(String type, double price, Tiers? matchedTier,
       ? matchedTier?.discountPct ?? 0
       : type == PromotionType.clearanceDiscount.value
           ? supplyPromotion?.config?.percentOff ?? 0
-          : matchedTier?.d ?? 0;
+          : type == PromotionType.fixedAmountDiscount.value
+              ? supplyPromotion?.config?.amountOff ?? 0
+              : matchedTier?.d ?? 0;
   if (type == PromotionType.percentageDiscount.value) {
     return price * (1 - discount / 100);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
@@ -769,7 +773,9 @@ String _offerText(
       tiers.where((tier) => (tier.buyQty ?? 0) <= addQty).fold<Tiers?>(
             null,
             (best, tier) =>
-                best == null || tier.buyQty > best.buyQty ? tier : best,
+                best == null || (tier.buyQty ?? 0) > (best.buyQty ?? 0)
+                    ? tier
+                    : best,
           );
   final lowestBuyXGetYFreeTier = tiers.isNotEmpty
       ? tiers.reduce((a, b) => (a.buyQty ?? 0) < (b.buyQty ?? 0) ? a : b)
@@ -799,7 +805,7 @@ String _offerTextForCard(String type, bool offerApplied, int quantity,
       tiers.where((tier) => (tier.buyQty ?? 0) <= addQty).fold<Tiers?>(
             null,
             (best, tier) =>
-                best == null || tier.buyQty > best.buyQty ? tier : best,
+                best == null || (tier.buyQty ?? 0) > (best.buyQty ??0) ? tier : best,
           );
   final lowestBuyXGetYFreeTier = tiers.isNotEmpty
       ? tiers.reduce((a, b) => (a.buyQty ?? 0) < (b.buyQty ?? 0) ? a : b)

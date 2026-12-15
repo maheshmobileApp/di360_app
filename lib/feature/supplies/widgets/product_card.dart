@@ -284,12 +284,19 @@ class ProductCard extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 4, vertical: 2),
-                          child: Text(
-                            _promoText(offer),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyles.bold1(
-                                color: AppColors.whiteColor, fontSize: 8),
+                          child: Row(
+                            children: [
+                              Icon(Icons.local_offer,
+                                  color: AppColors.whiteColor, size: 16),
+                              SizedBox(width: 6),
+                              Text(
+                                _promoText(offer),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyles.bold1(
+                                    color: AppColors.whiteColor, fontSize: 8),
+                              ),
+                            ],
                           ),
                         ),
                       )),
@@ -314,7 +321,7 @@ class ProductCard extends StatelessWidget {
 String _promoText(SupplyPromotion? offerDetails) {
   final offer = offerDetails?.type;
   final discount = _getDiscount(offerDetails);
-  final count = offerDetails?.config?.tiers?.firstOrNull?.buyQty ?? 0;
+  final count = _getTagCount(offerDetails);
   if (offer == PromotionType.fixedAmountDiscount.value) {
     return "FLAT \$ $discount OFF";
   } else if (offer == PromotionType.percentageDiscount.value) {
@@ -358,6 +365,22 @@ int _getDiscount(SupplyPromotion? offerDetails) {
 
   if (type == PromotionType.clearanceDiscount.value) {
     return config?.percentOff ?? 0;
+  }
+
+  return 0;
+}
+
+int _getTagCount(SupplyPromotion? offerDetails) {
+  if (offerDetails == null) return 0;
+
+  final type = offerDetails.type;
+  final config = offerDetails.config;
+
+  if (type == PromotionType.buyXGetYOff.value) {
+    return config?.tiers
+            ?.map((tier) => tier.buyQty ?? 0)
+            .fold<int>(0, (max, value) => value > max ? value : max) ??
+        0;
   }
 
   return 0;
