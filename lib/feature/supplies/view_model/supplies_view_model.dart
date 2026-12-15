@@ -8,6 +8,7 @@ import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
 import 'package:di360_flutter/feature/supplies/model/get_promotions.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions_for_scoped_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_categories.dart';
@@ -65,6 +66,7 @@ class SuppliesViewModel extends ChangeNotifier {
   PaymentStatusRes? paymentStatusRes;
 
   SyncProductFreeItemsData? syncProductFreeItemsData;
+  GetPromotionsForScopedPromotionsData? getPromotionsForScopedPromotionsData;
 
   bool isFilterApplied = false;
 
@@ -1392,10 +1394,10 @@ class SuppliesViewModel extends ChangeNotifier {
   }
 
   int getTotalFreeItemCountByProductId(String productId) {
-  return freeItemCounts.entries
-      .where((entry) => entry.key.endsWith('_$productId'))
-      .fold(0, (total, entry) => total + entry.value);
-}
+    return freeItemCounts.entries
+        .where((entry) => entry.key.endsWith('_$productId'))
+        .fold(0, (total, entry) => total + entry.value);
+  }
 
   int get totalFreeItemCount {
     return freeItemCounts.values.fold(
@@ -1419,6 +1421,15 @@ class SuppliesViewModel extends ChangeNotifier {
     final res = await repo.syncProductFreeItem(variables);
 
     syncProductFreeItemsData = res;
+    notifyListeners();
+  }
+
+  Future<void> getPromotionsForScoped(BuildContext context) async {
+    final variables = {"where": {}};
+    final res = await repo.getPromotionsForScopedPromotions(variables);
+    getPromotionsForScopedPromotionsData = res;
+    print(
+        "++++++++++++++++${getPromotionsForScopedPromotionsData?.supplyPromotions?.length}");
     notifyListeners();
   }
 }

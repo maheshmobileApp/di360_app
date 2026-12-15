@@ -4,16 +4,13 @@ import 'package:di360_flutter/core/api_constants.dart';
 import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/favourites/queries/delete_favourite_query.dart';
-import 'package:di360_flutter/feature/promotions/model/get_promotions_res.dart'
-    hide GetPromotionsData;
-import 'package:di360_flutter/feature/promotions/querys/get_promotions_query.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_place_res.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
-import 'package:di360_flutter/feature/supplies/model/get_promotions.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions_for_scoped_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_categories.dart';
@@ -38,11 +35,11 @@ import 'package:di360_flutter/feature/supplies/queries/dental_professional_addre
 import 'package:di360_flutter/feature/supplies/queries/favourites_keys_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_account_towards_supplier.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_dental_suppliers_query.dart';
+import 'package:di360_flutter/feature/supplies/queries/get_promotions.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_shipping_charges_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supplies.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supplies_cart_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supplies_details_query.dart';
-import 'package:di360_flutter/feature/supplies/queries/get_supplies_list_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supply_brands.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supply_categories.dart';
 import 'package:di360_flutter/feature/supplies/queries/increase_quantity_query.dart';
@@ -249,5 +246,11 @@ class SuppliesRepoImpl extends SuppliesRepository {
   Future<SyncProductFreeItemsData> syncProductFreeItem(variables) async {
     final res = await http.mutation(syncProductFreeItemsQuery, variables);
     return SyncProductFreeItemsData.fromJson(res);
+  }
+
+  @override
+  Future<GetPromotionsForScopedPromotionsData> getPromotionsForScopedPromotions(variables) async {
+  final res = await http.query(getPromotionsQuery, variables :variables);
+    return GetPromotionsForScopedPromotionsData.fromJson(res);
   }
 }

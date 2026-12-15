@@ -4,7 +4,7 @@ import 'package:di360_flutter/feature/supplies/model/dental_professional_address
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
-import 'package:di360_flutter/feature/supplies/model/get_promotions.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions_for_scoped_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_categories.dart';
@@ -44,4 +44,6 @@ abstract class SuppliesRepository {
   Future<CheckoutPlaceRes> checkoutPlace(dynamic variables);
   Future<PaymentStatusRes> paymentStatus(String id);
   Future<SyncProductFreeItemsData> syncProductFreeItem(dynamic variables);
+  Future<GetPromotionsForScopedPromotionsData> getPromotionsForScopedPromotions(
+      dynamic variables);
 }

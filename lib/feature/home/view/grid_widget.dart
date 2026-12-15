@@ -120,6 +120,7 @@ class GridWidget extends StatelessWidget with BaseContextHelpers {
         } else {
           await context.read<SuppliesViewModel>().resetFilters();
           await context.read<SuppliesViewModel>().getSuppliers(context);
+          await context.read<SuppliesViewModel>().getPromotionsForScoped(context);
           navigationService.navigateTo(RouteList.suppliesMarketPlace);
         }
       } else if (title == "Support") {

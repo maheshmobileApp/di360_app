@@ -55,6 +55,7 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
     final vm = context.watch<SuppliesViewModel>();
 
     final supplies = vm.supplyData?.supplies ?? [];
+    final getAllPromotions = vm.getPromotionsForScopedPromotionsData?.supplyPromotions ?? [];
 
     return Scaffold(
       backgroundColor: AppColors.whiteColor,
@@ -143,8 +144,11 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
             final supply = supplies[index];
 
             return ProductCard(
+                supply: supply,
                 promotion: supply.supplyPromotionItems ?? [],
-                variantIds: supply.supplyVariants?.map((a) => a.id).toList() ?? [],
+                getAllPromotions:getAllPromotions,
+                variantIds:
+                    supply.supplyVariants?.map((a) => a.id).toList() ?? [],
                 product: Product(
                   id: supply.id ?? "",
                   image: supply.image?.firstOrNull?.url ?? "",

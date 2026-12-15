@@ -1,5 +1,7 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions_for_scoped_promotions.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/model/product_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
@@ -19,6 +21,8 @@ class ProductCard extends StatelessWidget {
   final bool isFavourited;
   final List<SupplyPromotionItems>? promotion;
   final List<String?> variantIds;
+  final Supplies? supply;
+  final List<SupplyPromotions> getAllPromotions;
 
   const ProductCard(
       {super.key,
@@ -31,10 +35,26 @@ class ProductCard extends StatelessWidget {
       this.viewOption = false,
       this.isFavourited = false,
       required this.promotion,
-      required this.variantIds});
+      required this.variantIds,
+      required this.supply,
+      required this.getAllPromotions});
 
   @override
   Widget build(BuildContext context) {
+    final productBrandId = supply?.supplyBrandId ?? "";
+    final productCategoryId = supply?.supplyCategoryId ?? "";
+    final dentalSupplierId = supply?.dentalSuppliersId ?? "";
+
+    final SupplyPromotions? scopePromotion = getAllPromotions
+        .cast<SupplyPromotions?>()
+        .firstWhere(
+            (item) =>
+                item!.suppliersId == dentalSupplierId &&
+                item.isActive == true &&
+                (item.brandId == productBrandId ||
+                    item.categoryId == productCategoryId),
+            orElse: () => null);
+
     final offer = promotion
         ?.firstWhere(
           (item) =>
@@ -45,6 +65,7 @@ class ProductCard extends StatelessWidget {
           orElse: () => SupplyPromotionItems(),
         )
         .supplyPromotion;
+
     return Padding(
       padding: const EdgeInsets.all(2),
       child: Card(
@@ -251,9 +272,40 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
               )),
+          if (scopePromotion != null)
+            Positioned(
+                top: 90,
+                left: 4,
+                right: 4,
+                child: Container(
+                    decoration: BoxDecoration(
+                        color: const Color.fromARGB(255, 236, 5, 71),
+                        borderRadius: BorderRadius.all(Radius.circular(4))),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.local_offer,
+                              color: AppColors.whiteColor, size: 14),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              _scopePromoText(scopePromotion),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyles.bold1(
+                                  color: AppColors.whiteColor, fontSize: 8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ))),
           if (offer != null)
             Positioned(
-                top: 70,
+                top: offer.type == PromotionType.buyXGetYFree.value ? 70 : 100,
                 left: 4,
                 child: offer.type == PromotionType.buyXGetYFree.value
                     ? Container(
@@ -268,7 +320,7 @@ class ProductCard extends StatelessWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            "Buy 1\nGet 1\nFree!",
+                            _promoText(offer),
                             textAlign: TextAlign.center,
                             style: TextStyles.bold1(
                               color: AppColors.whiteColor,
@@ -291,7 +343,7 @@ class ProductCard extends StatelessWidget {
                               SizedBox(width: 6),
                               Text(
                                 _promoText(offer),
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyles.bold1(
                                     color: AppColors.whiteColor, fontSize: 8),
@@ -322,6 +374,8 @@ String _promoText(SupplyPromotion? offerDetails) {
   final offer = offerDetails?.type;
   final discount = _getDiscount(offerDetails);
   final count = _getTagCount(offerDetails);
+  final (buyCount, freeCount) = _freePromoCounts(offerDetails);
+
   if (offer == PromotionType.fixedAmountDiscount.value) {
     return "FLAT \$ $discount OFF";
   } else if (offer == PromotionType.percentageDiscount.value) {
@@ -331,9 +385,21 @@ String _promoText(SupplyPromotion? offerDetails) {
   } else if (offer == PromotionType.buyXGetYOff.value) {
     return "BUY $count GET $discount% OFF";
   } else if (offer == PromotionType.buyXGetYFree.value) {
-    return "buyXGetYFree";
+    return "BUY $buyCount\nGET $freeCount\nFREE!";
   } else if (offer == PromotionType.clearanceDiscount.value) {
     return "CLEARANCE SALE - $discount % OFF";
+  }
+  return "";
+}
+
+String _scopePromoText(SupplyPromotions promo) {
+  final offer = promo.type;
+  final off = promo.config?.percentOff ?? 0;
+
+  if (offer == PromotionType.brandDiscount.value) {
+    return "$off % OFF - BRAND DISCOUNT";
+  } else if (offer == PromotionType.categoryDiscount.value) {
+    return "$off % OFF - CATEGORY DISCOUNT";
   }
   return "";
 }
@@ -385,3 +451,24 @@ int _getTagCount(SupplyPromotion? offerDetails) {
 
   return 0;
 }
+
+(int buyQty, int freeQty) _freePromoCounts(SupplyPromotion? offerDetails) {
+  if (offerDetails == null) return (0, 0);
+
+  final type = offerDetails.type;
+  final config = offerDetails.config;
+
+  if (type == PromotionType.buyXGetYFree.value) {
+    final tiers = config?.tiers;
+    if (tiers == null || tiers.isEmpty) return (0, 0);
+
+    final tier = tiers.reduce(
+      (a, b) => (a.buyQty ?? 0) < (b.buyQty ?? 0) ? a : b,
+    );
+
+    return (tier.buyQty ?? 0, tier.freeQty ?? 0);
+  }
+
+  return (0, 0);
+}
+
