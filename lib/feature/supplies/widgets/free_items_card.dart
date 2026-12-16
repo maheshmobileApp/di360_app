@@ -28,10 +28,10 @@ class FreeItemsCard extends StatelessWidget {
 Widget _headContainer(
     List<SupplyCarts> supplyCarts, List<Lines>? lines, SuppliesViewModel vm) {
   final freeItemsSelectedCount = supplyCarts.fold<int>(
-  0,
-  (total, item) =>
-      total + (item.supplyCartFreeItems?.firstOrNull?.quantity ?? 0),
-);
+    0,
+    (total, item) =>
+        total + (item.supplyCartFreeItems?.firstOrNull?.quantity ?? 0),
+  );
   return Container(
     decoration: BoxDecoration(
         border: Border.all(color: AppColors.borderColor),
@@ -74,9 +74,11 @@ Widget _freeItemsList(
     itemBuilder: (context, index) {
       final product = supplyCarts[index];
 
-      final matchingLines =
-          lines?.where((line) => line.supplyId == product.supplyId && line.isFree == false).toList() ??
-              [];
+      final matchingLines = lines
+              ?.where((line) =>
+                  line.supplyId == product.supplyId && line.isFree == false)
+              .toList() ??
+          [];
 
       if (matchingLines.isEmpty) {
         return const SizedBox.shrink();
@@ -94,10 +96,13 @@ Widget _freeItemsList(
             orElse: () => SupplyPromotionItems(),
           );
 
-          final freeItems =
-              promotionItem?.supplyPromotion?.supplyPromotionItems ?? [];
+          final freePromotionItem = promotionItem
+              ?.supplyPromotion?.supplyPromotionItems
+              ?.firstWhere((item) => item.supplyId == promotionItem.supplyId);
 
-          if (freeItems.isEmpty) {
+          final freeItems = freePromotionItem?.supply?.supplyVariants;
+
+          if (freeItems?.isEmpty == true) {
             return const SizedBox.shrink();
           }
 
@@ -121,9 +126,10 @@ Widget _freeItemsList(
             children: [
               _buyCountContainer(
                   buyQty, freeQty, quantity, selectedQty, freeQty),
-              ...freeItems.map(
+              ...?freeItems?.map(
                 (item) => FreeItemCard(
-                    item: item,
+                    variant: item,
+                    promotion: freePromotionItem,
                     supplyCarts: supplyCarts,
                     promotionId: line.promotionId ?? "",
                     productId: product.supply?.id ?? "",

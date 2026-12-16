@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
@@ -8,7 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class FreeItemCard extends StatelessWidget {
-  final SupplyPromotionItemsTwo? item;
+  final SupplyVariants variant;
+  final SupplyPromotionItemsTwo? promotion;
   final List<SupplyCarts> supplyCarts;
   final String promotionId;
   final String productId;
@@ -19,7 +21,8 @@ class FreeItemCard extends StatelessWidget {
 
   const FreeItemCard({
     super.key,
-    required this.item,
+    required this.variant,
+    required this.promotion,
     required this.supplyCarts,
     required this.promotionId,
     required this.productId,
@@ -51,7 +54,8 @@ class FreeItemCard extends StatelessWidget {
                   ),
                 ),
                 child: NetworkImageWidget(
-                  imageUrl: item?.supply?.image?.firstOrNull?.url ?? "",
+                  imageUrl: promotion?.supply?.image?.firstOrNull?.url??
+                      "",
                   fit: BoxFit.contain,
                   borderRadius: const BorderRadius.all(
                     Radius.circular(10),
@@ -67,22 +71,23 @@ class FreeItemCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item?.supply?.name ?? "",
+                        promotion?.supply?.name??
+                      "",
                         style: TextStyles.bold2(),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                          "Variant: ${item?.supply?.supplyVariants?.firstOrNull?.title ?? "Standard"} ",
+                          "Variant: ${variant.title ?? "Standard"} ",
                           style:
                               TextStyles.medium2(color: AppColors.geryColor)),
                       Text(
-                        "${item?.supply?.supplyVariants?.firstOrNull?.availableStock} available for free",
+                        "${variant.availableStock ?? 0} available for free",
                         style:
                             TextStyles.medium2(color: AppColors.primaryColor),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        "${item?.supply?.supplyVariants?.firstOrNull?.skuCode}",
+                        "${variant.skuCode ?? ""}",
                         style: TextStyles.bold2(),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -92,24 +97,24 @@ class FreeItemCard extends StatelessWidget {
                             width: 100,
                             height: 30,
                             quantity: vm.getFreeItemCount(
-                                item?.supplyId ?? "", productId),
+                                variant?.id ?? "", productId),
                             onIncrease: () async {
                               if (freeQty > selectedQty)
                               vm.increaseFreeItemCount(
-                                  item?.supplyId ?? "", productId,
+                                  variant?.id ?? "", productId,
                                   supplyVariantId: supplyVariantId,
                                   supplyCartId: supplyCartId);
                             },
                             onDecrease: () async {
                               vm.decreaseFreeItemCount(
-                                  item?.supplyId ?? "", productId,
+                                  variant?.id ?? "", productId,
                                   supplyVariantId: supplyVariantId,
                                   supplyCartId: supplyCartId);
                             },
                           ),
                           SizedBox(width: 10),
                           if (vm.getFreeItemCount(
-                                  item?.supplyId ?? "", productId) >
+                                  variant?.id ?? "", productId) >
                               0)
                             GestureDetector(
                                 onTap: () async {
