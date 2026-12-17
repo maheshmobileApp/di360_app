@@ -221,6 +221,8 @@ String _discountText(
 
     final percentage = (discountCents / grossCents) * 100;
     return "${percentage.toStringAsFixed(0)}% discount applied";
+  } else if (discountType == PromotionType.buyXGetYFree.value) {
+    return "Free Promotion";
   }
 
   return "";

@@ -1,5 +1,6 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions_for_scoped_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/free_item_card.dart';
@@ -74,17 +75,22 @@ Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
     padding: EdgeInsets.zero,
     itemBuilder: (context, index) {
       final product = supplyCarts[index];
-      final appliedPromotionId = product.supplyPromotionId;
-      final promotionItem = appliedPromotionId == null
-          ? null
-          : product.supply?.supplyPromotionItems?.firstWhere(
-              (item) =>
-                  item.promotionId == appliedPromotionId &&
-                  item.supplyPromotion?.id == appliedPromotionId &&
-                  item.supplyPromotion?.isActive == true &&
-                  item.itemRole == "FREE",
-              orElse: () => SupplyPromotionItems(),
-            );
+      final promotions =
+          vm.getPromotionsForScopedPromotionsData?.supplyPromotions ?? [];
+      final appliedPromotionId = promotions
+    .firstWhere(
+      (promotion) => promotion.suppliersId == product.supply?.dentalSuppliersId && promotion.isActive == true,
+      orElse: () => SupplyPromotions(),
+    )
+    .id;
+      final promotionItem = product.supply?.supplyPromotionItems?.firstWhere(
+        (item) =>
+            /*item.promotionId == appliedPromotionId &&
+                  item.supplyPromotion?.id == appliedPromotionId &&*/
+            item.supplyPromotion?.isActive == true &&
+            item.supplyPromotion?.type == PromotionType.buyXGetYFree.value,
+        orElse: () => SupplyPromotionItems(),
+      );
       final promotion = promotionItem?.supplyPromotion;
 
       if (promotion?.type != PromotionType.buyXGetYFree.value) {
@@ -129,7 +135,7 @@ Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
                 variant: variant,
                 promotion: freePromotionItem,
                 supplyCarts: supplyCarts,
-                promotionId: appliedPromotionId!,
+                promotionId: appliedPromotionId ?? "",
                 productId: productId,
                 supplyVariantId: variant.id ?? "",
                 supplyCartId: product.id ?? "",

@@ -211,7 +211,7 @@ class Config {
   }
 }
 
-class Tiers {
+/*class Tiers {
   dynamic? buyQty;
   dynamic? freeQty;
   dynamic? save;
@@ -250,7 +250,7 @@ class Tiers {
     data['discountPct'] = this.discountPct;
     return data;
   }
-}
+}*/
 
 
 

@@ -176,6 +176,8 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                             : "");
                                         await vm.getShippingCharges(context);
                                         await vm.getSuppliesCart(context);
+                                        await vm
+                                            .getPromotionsForScoped(context);
                                         await vm.checkoutPreview(
                                             context, supplierId, "STANDARD");
                                         Loaders.circularHideLoader(context);
@@ -190,7 +192,9 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                                     vm.selectedProducts
                                               });
                                         } else {
-                                          scaffoldMessenger(vm.checkoutResponse?.message?? "");
+                                          scaffoldMessenger(
+                                              vm.checkoutResponse?.message ??
+                                                  "");
                                           navigationService
                                               .navigateToWithParams(
                                                   RouteList
