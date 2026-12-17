@@ -19,117 +19,159 @@ class FreeItemCard extends StatelessWidget {
   final int freeQty;
   final int selectedQty;
 
-  const FreeItemCard({
-    super.key,
-    required this.variant,
-    required this.promotion,
-    required this.supplyCarts,
-    required this.promotionId,
-    required this.productId,
-    required this.supplyVariantId,
-    required this.supplyCartId,
-  required this.freeQty,
-  required this.selectedQty});
+  const FreeItemCard(
+      {super.key,
+      required this.variant,
+      required this.promotion,
+      required this.supplyCarts,
+      required this.promotionId,
+      required this.productId,
+      required this.supplyVariantId,
+      required this.supplyCartId,
+      required this.freeQty,
+      required this.selectedQty});
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
-    final cartIds = supplyCartId;
+    final freeSupplyId = promotion?.supplyId ?? promotion?.supply?.id ?? '';
+    final freeVariantId =
+        supplyVariantId.isNotEmpty ? supplyVariantId : variant.id ?? '';
+    final freeVariantCount = supplyCarts
+        .where((cart) => cart.id == supplyCartId)
+        .expand((cart) => cart.supplyCartFreeItems ?? <SupplyCartFreeItems>[])
+        .where((item) => item.freeSupplyVariantId == freeVariantId)
+        .fold<int>(0, (total, item) => total + (item.quantity ?? 0));
+    vm.restoreFreeItemVariantSelection(
+      variantId: freeVariantId,
+      productId: productId,
+      supplyId: freeSupplyId,
+      supplyCartId: supplyCartId,
+      quantity: freeVariantCount,
+    );
+    final selectedCount = vm.getFreeItemCount(freeVariantId, productId);
+    final availableStock = variant.availableStock ?? 0;
 
-    return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(children: [
-          /// Top Section
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 90,
-                height: 90,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.grey.shade300,
-                  ),
-                ),
-                child: NetworkImageWidget(
-                  imageUrl: promotion?.supply?.image?.firstOrNull?.url??
-                      "",
-                  fit: BoxFit.contain,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(10),
-                  ),
-                ),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.borderColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 72,
+            height: 72,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(8),
               ),
-
-              const SizedBox(width: 12),
-
-              /// Details
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        promotion?.supply?.name??
-                      "",
-                        style: TextStyles.bold2(),
-                        overflow: TextOverflow.ellipsis,
+              child: NetworkImageWidget(
+                imageUrl: variant.image ??
+                    promotion?.supply?.image?.firstOrNull?.url ??
+                    '',
+                fit: BoxFit.contain,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  promotion?.supply?.name ?? 'Free item',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.bold2(),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Variant: ${variant.title?.trim().isNotEmpty == true ? variant.title : 'Standard'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.medium1(color: AppColors.geryColor),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$availableStock available for free',
+                  style: TextStyles.medium1(color: AppColors.primaryColor),
+                ),
+                Text(
+                  'SKU: ${variant.skuCode?.trim().isNotEmpty == true ? variant.skuCode : 'N/A'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.medium1(color: AppColors.geryColor),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    QuantityStepper(
+                      width: 112,
+                      height: 36,
+                      quantity: selectedCount,
+                      onIncrease: selectedQty < freeQty &&
+                              selectedCount < availableStock
+                          ? () => vm.increaseFreeItemCount(
+                                freeVariantId,
+                                productId,
+                                supplyId: freeSupplyId,
+                                supplyVariantId: freeVariantId,
+                                supplyCartId: supplyCartId,
+                              )
+                          : null,
+                      onDecrease: selectedCount > 0
+                          ? () => vm.decreaseFreeItemCount(
+                                freeVariantId,
+                                productId,
+                                supplyId: freeSupplyId,
+                                supplyVariantId: freeVariantId,
+                                supplyCartId: supplyCartId,
+                              )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    if (vm.hasUnsavedFreeItemChanges(supplyCartId))
+                      IconButton(
+                        tooltip: 'Save free item selection',
+                        onPressed: () => vm.syncProductFreeItems(
+                            supplyCartId, promotionId, context),
+                        icon: const Icon(Icons.save_outlined),
+                        color: AppColors.primaryColor,
+                        constraints: const BoxConstraints.tightFor(
+                            width: 40, height: 40),
+                        padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
                       ),
-                      Text(
-                          "Variant: ${variant.title ?? "Standard"} ",
-                          style:
-                              TextStyles.medium2(color: AppColors.geryColor)),
-                      Text(
-                        "${variant.availableStock ?? 0} available for free",
-                        style:
-                            TextStyles.medium2(color: AppColors.primaryColor),
-                        overflow: TextOverflow.ellipsis,
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        (freeQty == selectedCount)
+                            ? "Free selection complete"
+                            : "You can still choose ${freeQty - selectedCount}  more free items",
+                        style: TextStyles.medium2(
+                            color: (freeQty == selectedCount)
+                                ? AppColors.redColor
+                                : AppColors.greenColor),
                       ),
-                      Text(
-                        "${variant.skuCode ?? ""}",
-                        style: TextStyles.bold2(),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Row(
-                        children: [
-                          QuantityStepper(
-                            width: 100,
-                            height: 30,
-                            quantity: vm.getFreeItemCount(
-                                variant?.id ?? "", productId),
-                            onIncrease: () async {
-                              if (freeQty > selectedQty)
-                              vm.increaseFreeItemCount(
-                                  variant?.id ?? "", productId,
-                                  supplyVariantId: supplyVariantId,
-                                  supplyCartId: supplyCartId);
-                            },
-                            onDecrease: () async {
-                              vm.decreaseFreeItemCount(
-                                  variant?.id ?? "", productId,
-                                  supplyVariantId: supplyVariantId,
-                                  supplyCartId: supplyCartId);
-                            },
-                          ),
-                          SizedBox(width: 10),
-                          if (vm.getFreeItemCount(
-                                  variant?.id ?? "", productId) >
-                              0)
-                            GestureDetector(
-                                onTap: () async {
-                                  await vm.syncProductFreeItems(
-                                    cartIds,
-                                    promotionId,
-                                  );
-                                },
-                                child: Container(child: Icon(Icons.save)))
-                        ],
-                      ),
-                    ]),
-              )
-            ],
-          )
-        ]));
+                    ),
+                  ],
+                )
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

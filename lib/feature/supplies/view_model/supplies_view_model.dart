@@ -440,6 +440,7 @@ class SuppliesViewModel extends ChangeNotifier {
 
     final res = await repo.getSupplyCarts();
     suppliesCartData = res;
+    _restoreFreeItemSelections();
     scopedPromotions = res.scopedPromotions;
     Loaders.circularHideLoader(context);
 
@@ -543,6 +544,7 @@ class SuppliesViewModel extends ChangeNotifier {
     await repo.increaseQuantityById(variables);
     if (refreshCart) {
       suppliesCartData = await repo.getSupplyCarts();
+      _restoreFreeItemSelections();
     }
     if (showLoader) {
       Loaders.circularHideLoader(context);
@@ -593,6 +595,7 @@ class SuppliesViewModel extends ChangeNotifier {
     Loaders.circularShowLoader(context);
     try {
       suppliesCartData = await repo.getSupplyCarts();
+      _restoreFreeItemSelections();
       final existingCartItems = {
         for (final item in suppliesCartData?.supplyCarts ?? [])
           if (item.supplyId == supplyId &&
@@ -637,6 +640,7 @@ class SuppliesViewModel extends ChangeNotifier {
         await repo.addMultipleProductsToCart({"objects": newObjects});
       }
       suppliesCartData = await repo.getSupplyCarts();
+      _restoreFreeItemSelections();
       selectedVariants.forEach((variant) {
         resetQuantity(variant.id!);
       });
@@ -975,11 +979,8 @@ class SuppliesViewModel extends ChangeNotifier {
 
     print("preview variables*********$variables");
     final res = await repo.checkoutPreview(variables);
-    if (res.message == null) {
-      checkoutResponse = res;
-    } else {
-      //scaffoldMessenger(res.message!);
-    }
+
+    checkoutResponse = res;
 
     Loaders.circularHideLoader(context);
 
@@ -1306,18 +1307,71 @@ class SuppliesViewModel extends ChangeNotifier {
   }
 
   Map<String, int> freeItemCounts = {};
+  final Set<String> _restoredFreeItemRows = {};
+  final Set<String> _unsavedFreeItemCartIds = {};
+  final Map<String, int> _freeItemEditVersions = {};
 
-  String freeItemKey(String supplyId, String productId) {
-    return '${supplyId}_$productId';
+  bool hasUnsavedFreeItemChanges(String cartId) =>
+      _unsavedFreeItemCartIds.contains(cartId);
+
+  void _markFreeItemCartChanged(String cartId) {
+    _unsavedFreeItemCartIds.add(cartId);
+    _freeItemEditVersions[cartId] = (_freeItemEditVersions[cartId] ?? 0) + 1;
+  }
+
+  void _restoreFreeItemSelections() {
+    for (final cart in suppliesCartData?.supplyCarts ?? <SupplyCarts>[]) {
+      final cartId = cart.id;
+      final productId = cart.supplyId;
+      if (cartId == null || productId == null) continue;
+
+      for (final freeItem
+          in cart.supplyCartFreeItems ?? <SupplyCartFreeItems>[]) {
+        final supplyId = freeItem.freeSupplyId;
+        final variantId = freeItem.freeSupplyVariantId;
+        final quantity = freeItem.quantity ?? 0;
+        if (supplyId == null || variantId == null || quantity <= 0) continue;
+
+        restoreFreeItemVariantSelection(
+          variantId: variantId,
+          productId: productId,
+          supplyId: supplyId,
+          supplyCartId: cartId,
+          quantity: quantity,
+        );
+      }
+    }
+  }
+
+  void restoreFreeItemVariantSelection({
+    required String variantId,
+    required String productId,
+    required String supplyId,
+    required String supplyCartId,
+    required int quantity,
+  }) {
+    if (quantity <= 0 ||
+        !_restoredFreeItemRows.add('${supplyCartId}_$variantId')) {
+      return;
+    }
+
+    final key = freeItemKey(variantId, productId);
+    freeItemCounts[key] = (freeItemCounts[key] ?? 0) + quantity;
+    _updateFreeVariantsObject(supplyId, variantId, supplyCartId, quantity);
+  }
+
+  String freeItemKey(String variantId, String productId) {
+    return '${variantId}_$productId';
   }
 
   void increaseFreeItemCount(
-    String supplyId,
+    String variantId,
     String productId, {
+    required String supplyId,
     required String supplyVariantId,
     required String supplyCartId,
   }) {
-    final key = freeItemKey(supplyId, productId);
+    final key = freeItemKey(variantId, productId);
 
     freeItemCounts[key] = (freeItemCounts[key] ?? 0) + 1;
 
@@ -1327,17 +1381,19 @@ class SuppliesViewModel extends ChangeNotifier {
       supplyCartId,
       1,
     );
+    _markFreeItemCartChanged(supplyCartId);
 
     notifyListeners();
   }
 
   void decreaseFreeItemCount(
-    String supplyId,
+    String variantId,
     String productId, {
+    required String supplyId,
     required String supplyVariantId,
     required String supplyCartId,
   }) {
-    final key = freeItemKey(supplyId, productId);
+    final key = freeItemKey(variantId, productId);
 
     final count = freeItemCounts[key] ?? 0;
 
@@ -1350,6 +1406,7 @@ class SuppliesViewModel extends ChangeNotifier {
         supplyCartId,
         -1,
       );
+      _markFreeItemCartChanged(supplyCartId);
 
       notifyListeners();
     }
@@ -1388,8 +1445,8 @@ class SuppliesViewModel extends ChangeNotifier {
     }
   }
 
-  int getFreeItemCount(String supplyId, String productId) {
-    final key = freeItemKey(supplyId, productId);
+  int getFreeItemCount(String variantId, String productId) {
+    final key = freeItemKey(variantId, productId);
     return freeItemCounts[key] ?? 0;
   }
 
@@ -1409,18 +1466,38 @@ class SuppliesViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> freeVariantsObject = [];
 
   Future<void> syncProductFreeItems(
-    String cartIds,
-    String promotionId,
-  ) async {
+      String cartIds, String promotionId, BuildContext context) async {
+            Loaders.circularShowLoader(context);
+
+    final editVersion = _freeItemEditVersions[cartIds] ?? 0;
+    final cartObjects = freeVariantsObject
+        .where((item) => item['supply_cart_id'] == cartIds)
+        .toList();
     final variables = {
       "cartIds": [cartIds],
       "promotionId": promotionId,
-      "objects": freeVariantsObject,
+      "objects": cartObjects,
     };
+
+    print("sync $variables");
 
     final res = await repo.syncProductFreeItem(variables);
 
     syncProductFreeItemsData = res;
+    for (final item in cartObjects) {
+      final variantId = item['free_supply_variant_id'];
+      if (variantId is String) {
+        _restoredFreeItemRows.add('${cartIds}_$variantId');
+      }
+    }
+    await getSuppliesCart(context);
+    if ((_freeItemEditVersions[cartIds] ?? 0) == editVersion) {
+      _unsavedFreeItemCartIds.remove(cartIds);
+    }
+        Loaders.circularHideLoader(context);
+
+
+    scaffoldMessenger("Free Item Updated");
     notifyListeners();
   }
 

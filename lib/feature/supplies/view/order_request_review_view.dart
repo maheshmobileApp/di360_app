@@ -170,7 +170,7 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                   SizedBox(
                     height: 10,
                   ),
-                  FreeItemsCard(supplyCarts: proceedItems, lines: lines),
+                  FreeItemsCard(supplyCarts: proceedItems),
                   DeliveryAndNotesCard(),
                   PaymentModeCard(),
                   OrderSummaryCard(

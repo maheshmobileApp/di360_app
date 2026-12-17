@@ -175,11 +175,12 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                                 ""
                                             : "");
                                         await vm.getShippingCharges(context);
+                                        await vm.getSuppliesCart(context);
                                         await vm.checkoutPreview(
                                             context, supplierId, "STANDARD");
                                         Loaders.circularHideLoader(context);
                                         if (vm.checkoutResponse?.supplierId !=
-                                            null)
+                                            null) {
                                           navigationService
                                               .navigateToWithParams(
                                                   RouteList
@@ -188,6 +189,17 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                                 "selected_products":
                                                     vm.selectedProducts
                                               });
+                                        } else {
+                                          scaffoldMessenger(vm.checkoutResponse?.message?? "");
+                                          navigationService
+                                              .navigateToWithParams(
+                                                  RouteList
+                                                      .orderRequestReviewView,
+                                                  params: {
+                                                "selected_products":
+                                                    vm.selectedProducts
+                                              });
+                                        }
                                       }
                                     },
                                   ),

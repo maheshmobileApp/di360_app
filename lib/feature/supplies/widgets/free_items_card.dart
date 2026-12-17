@@ -1,36 +1,38 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
-import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/free_item_card.dart';
+import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class FreeItemsCard extends StatelessWidget {
   final List<SupplyCarts> supplyCarts;
-  final List<Lines>? lines;
 
   const FreeItemsCard({
     super.key,
     required this.supplyCarts,
-    required this.lines,
   });
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
 
-    return _headContainer(supplyCarts, lines, vm);
+    return _headContainer(supplyCarts, vm);
   }
 }
 
-Widget _headContainer(
-    List<SupplyCarts> supplyCarts, List<Lines>? lines, SuppliesViewModel vm) {
+Widget _headContainer(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
   final freeItemsSelectedCount = supplyCarts.fold<int>(
     0,
-    (total, item) =>
-        total + (item.supplyCartFreeItems?.firstOrNull?.quantity ?? 0),
+    (total, cart) =>
+        total +
+        (cart.supplyCartFreeItems?.fold<int>(
+              0,
+              (cartTotal, item) => cartTotal + (item.quantity ?? 0),
+            ) ??
+            0),
   );
   return Container(
     decoration: BoxDecoration(
@@ -58,14 +60,13 @@ Widget _headContainer(
             ],
           ),
         ),
-        _freeItemsList(supplyCarts, lines, vm),
+        _freeItemsList(supplyCarts, vm),
       ],
     ),
   );
 }
 
-Widget _freeItemsList(
-    List<SupplyCarts> supplyCarts, List<Lines>? lines, SuppliesViewModel vm) {
+Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
   return ListView.builder(
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
@@ -73,76 +74,71 @@ Widget _freeItemsList(
     padding: EdgeInsets.zero,
     itemBuilder: (context, index) {
       final product = supplyCarts[index];
+      final appliedPromotionId = product.supplyPromotionId;
+      final promotionItem = appliedPromotionId == null
+          ? null
+          : product.supply?.supplyPromotionItems?.firstWhere(
+              (item) =>
+                  item.promotionId == appliedPromotionId &&
+                  item.supplyPromotion?.id == appliedPromotionId &&
+                  item.supplyPromotion?.isActive == true &&
+                  item.itemRole == "FREE",
+              orElse: () => SupplyPromotionItems(),
+            );
+      final promotion = promotionItem?.supplyPromotion;
 
-      final matchingLines = lines
-              ?.where((line) =>
-                  line.supplyId == product.supplyId && line.isFree == false)
-              .toList() ??
-          [];
-
-      if (matchingLines.isEmpty) {
+      if (promotion?.type != PromotionType.buyXGetYFree.value) {
         return const SizedBox.shrink();
       }
 
+      final freePromotionItems = (promotion?.supplyPromotionItems ?? [])
+          .where((item) =>
+              item.itemRole == 'FREE' &&
+              item.supplyId == promotionItem?.supplyId &&
+              item.supply?.id == promotionItem?.supplyId)
+          .toList();
+      if (freePromotionItems.isEmpty) {
+        return const SizedBox.shrink();
+      }
+
+      final quantity = product.quantity ?? 0;
+      final tiers = promotion?.config?.tiers ?? [];
+      final matchedTier = tiers
+          .where((tier) => (tier.buyQty ?? 0) <= quantity)
+          .fold<Tiers?>(
+              null,
+              (best, tier) =>
+                  best == null || (tier.buyQty ?? 0) > (best.buyQty ?? 0)
+                      ? tier
+                      : best);
+      final buyQty = (matchedTier?.buyQty as num?)?.toInt() ?? 0;
+      final freeQty = (matchedTier?.freeQty as num?)?.toInt() ?? 0;
+      final tierFreeQty = (matchedTier?.freeQty as num?)?.toInt() ?? 0;
+      final finalFreeQty = buyQty > 0 ? (quantity ~/ buyQty) * tierFreeQty : 0;
+      final productId = product.supplyId ?? product.supply?.id ?? "";
+      final selectedQty = vm.getTotalFreeItemCountByProductId(productId);
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: matchingLines.map((line) {
-          final promotionItem =
-              product.supply?.supplyPromotionItems?.firstWhere(
-            (a) =>
-                a.supplyId == line.supplyId &&
-                a.supplyPromotion?.isActive == true &&
-                a.itemRole == "FREE",
-            orElse: () => SupplyPromotionItems(),
-          );
-
-          final freePromotionItem = promotionItem
-              ?.supplyPromotion?.supplyPromotionItems
-              ?.firstWhere((item) => item.supplyId == promotionItem.supplyId);
-
-          final freeItems = freePromotionItem?.supply?.supplyVariants;
-
-          if (freeItems?.isEmpty == true) {
-            return const SizedBox.shrink();
-          }
-
-          final quantity = product.quantity ?? 0;
-          final tiers = promotionItem?.supplyPromotion?.config?.tiers;
-          final matchedTier = tiers
-              ?.where((t) => (t.buyQty ?? 0) <= quantity)
-              .fold<Tiers?>(
-                  null,
-                  (best, t) =>
-                      best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
-                          ? t
-                          : best);
-          final buyQty = matchedTier?.buyQty;
-          final freeQty = matchedTier?.freeQty;
-          final selectedQty =
-              vm.getTotalFreeItemCountByProductId(product.supply?.id ?? "");
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buyCountContainer(
-                  buyQty, freeQty, quantity, selectedQty, freeQty),
-              ...?freeItems?.map(
-                (item) => FreeItemCard(
-                    variant: item,
-                    promotion: freePromotionItem,
-                    supplyCarts: supplyCarts,
-                    promotionId: line.promotionId ?? "",
-                    productId: product.supply?.id ?? "",
-                    supplyVariantId:
-                        product.supply?.supplyVariants?.firstOrNull?.id ?? "",
-                    supplyCartId: product.id ?? "",
-                    freeQty: freeQty,
-                    selectedQty: selectedQty),
+        children: [
+          _buyCountContainer(
+              buyQty, freeQty, quantity, selectedQty, finalFreeQty),
+          for (final freePromotionItem in freePromotionItems)
+            ...?freePromotionItem.supply?.supplyVariants?.map(
+              (variant) => FreeItemCard(
+                variant: variant,
+                promotion: freePromotionItem,
+                supplyCarts: supplyCarts,
+                promotionId: appliedPromotionId!,
+                productId: productId,
+                supplyVariantId: variant.id ?? "",
+                supplyCartId: product.id ?? "",
+                freeQty: finalFreeQty,
+                selectedQty: selectedQty,
               ),
-              const SizedBox(height: 12),
-            ],
-          );
-        }).toList(),
+            ),
+          const SizedBox(height: 12),
+        ],
       );
     },
   );
