@@ -2,12 +2,14 @@ import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
+import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/category_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:di360_flutter/feature/supplies/widgets/promotion_tag.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class ProductCartCard extends StatelessWidget {
   final SupplyCarts item;
@@ -44,6 +46,8 @@ class ProductCartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<SuppliesViewModel>();
+
     final supplyPromotionId = item.supplyPromotionId ?? "";
     final suppliesDetails = item.supply;
     final variant = item.supplyVariant;
@@ -69,11 +73,13 @@ class ProductCartCard extends StatelessWidget {
         : null;
 
     // Scoped promotion — matched by supplyPromotionId against scopedPromotions list
-    final activeScopedList = (scopedPromotions ?? []).where((sp) =>
-        sp.isActive == true &&
-        sp.suppliersId == suppliesDetails?.dentalSuppliersId &&
-        (sp.categoryId == suppliesDetails?.supplyCategoryId ||
-            sp.brandId == suppliesDetails?.supplyBrandId)).toList();
+    final activeScopedList = (scopedPromotions ?? [])
+        .where((sp) =>
+            sp.isActive == true &&
+            sp.suppliersId == suppliesDetails?.dentalSuppliersId &&
+            (sp.categoryId == suppliesDetails?.supplyCategoryId ||
+                sp.brandId == suppliesDetails?.supplyBrandId))
+        .toList();
     final activeScoped = appliedPromotionId != null
         ? activeScopedList
             .where((sp) => sp.id == appliedPromotionId)
@@ -83,16 +89,26 @@ class ProductCartCard extends StatelessWidget {
     final type = supplyPromotion?.type ?? "";
     final tiers = supplyPromotion?.config?.tiers ?? [];
     final matchedTier = tiers.where((t) => (t.q ?? 0) <= totalQty).fold<Tiers?>(
-        null, (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
+        null,
+        (best, t) => best == null || (t.q ?? 0) > (best.q ?? 0) ? t : best);
     final matchedTierBuyXGetYPer = tiers
         .where((t) => (t.buyQty ?? 0) <= totalQty)
-        .fold<Tiers?>(null, (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0) ? t : best);
-    final finalTier = type == PromotionType.buyXGetYOff.value ? matchedTierBuyXGetYPer : matchedTier;
+        .fold<Tiers?>(
+            null,
+            (best, t) => best == null || (t.buyQty ?? 0) > (best.buyQty ?? 0)
+                ? t
+                : best);
+    final finalTier = type == PromotionType.buyXGetYOff.value
+        ? matchedTierBuyXGetYPer
+        : matchedTier;
 
     final int supplyDiscount = _discount(type, finalTier, supplyPromotion);
-    final bool offerEligiable = _offerEligiable(type, finalTier, activeScoped, suppliesDetails);
-    final double offerPrice = _offerPrice(type, price, supplyDiscount, activeScoped);
+    final bool offerEligiable =
+        _offerEligiable(type, finalTier, activeScoped, suppliesDetails);
+    final double offerPrice =
+        _offerPrice(type, price, supplyDiscount, activeScoped);
     final total = offerEligiable ? (offerPrice * totalQty) : (price * totalQty);
+    //vm.addTotalSelectedCartAmount(total);
 
     final int quantityTag = type == PromotionType.buyXGetYOff.value
         ? finalTier?.buyQty ?? (tiers.firstOrNull?.buyQty ?? 0)

@@ -211,7 +211,7 @@ class Config {
   }
 }
 
-class Tiers {
+/*class Tiers {
   double? d;
   int? q;
   int? buyQty;
@@ -251,7 +251,7 @@ class Tiers {
     return data;
   }
 }
-
+*/
 
 class Supply {
   String? name;

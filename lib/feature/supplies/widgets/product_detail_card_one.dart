@@ -198,7 +198,8 @@ class ProductDetailCardOne extends StatelessWidget {
                               EdgeInsets.symmetric(horizontal: 0, vertical: 0),
                           title: "Add to Wishlist",
                           fontSize: 12,
-                          prefixIcon: Icons.favorite,
+                          prefixIcon: vm.checkFavouriteKey(suppliesDetails?.id ?? "")
+                                  ? Icons.favorite:  Icons.favorite_outline,
                           backgroundColor: Colors.white,
                           borderColor:
                               vm.checkFavouriteKey(suppliesDetails?.id ?? "")

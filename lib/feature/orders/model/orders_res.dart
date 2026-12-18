@@ -48,7 +48,7 @@ class SuppliesOrders {
   Null? supplyCouponId;
   dynamic? totalAmount;
   dynamic? taxAmount;
-  double? deliveryCharge;
+  dynamic? deliveryCharge;
   dynamic? estimatedDeliveryInDays;
   String? status;
   String? paymentStatus;
@@ -79,9 +79,9 @@ class SuppliesOrders {
   Supplier? supplier;
   AccountPayDetails? accountPayDetails;
   String? suppliersId;
-  double? couponDiscount;
-  double? subTotal;
-  int? orderNumber;
+  dynamic? couponDiscount;
+  dynamic? subTotal;
+  dynamic? orderNumber;
   List<SuppliesOrderNotes>? suppliesOrderNotes;
   String? sTypename;
 

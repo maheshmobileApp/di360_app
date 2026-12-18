@@ -192,7 +192,9 @@ class SecureOnlinePaymentView extends StatelessWidget {
         child: Row(
           children: [
             OutlinedButton(
-              onPressed: () async {},
+              onPressed: () async {
+                navigationService.goBack();
+              },
               style: OutlinedButton.styleFrom(
                 foregroundColor: textColor,
                 minimumSize: const Size(82, 54),

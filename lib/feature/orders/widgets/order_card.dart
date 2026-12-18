@@ -82,12 +82,10 @@ class OrderCard extends StatelessWidget {
                 children: [
                   tagWidget(
                       "Payment mode",
-                      item?.paymentMode == "ACCOUNT_PAY"
-                          ? "Account pay"
-                          : "" ?? "",
+                      item.paymentMode?? "",
                       true,
                       chip: true),
-                  tagWidget("Billing type", item?.billingType ?? "", false,
+                  tagWidget("Billing type", item.billingType ?? "Existing", false,
                       chip: true),
                 ],
               ),
@@ -146,12 +144,14 @@ class OrderCard extends StatelessWidget {
 }
 
 Color _getColor(String text) {
-  if (text == "EXISTING" || text == "CONFIRMED" || text == "COMPLETED") {
+  if (text == "Existing" || text == "ONLINE" || text == "COMPLETED") {
     return AppColors.greenColor;
   } else if (text == "CONFIRMED") {
     return AppColors.greenColor;
   } else if (text == "NEW") {
     return AppColors.blueColor;
+  } else if (text == "CANCELLED") {
+    return AppColors.redColor;
   } else {
     return AppColors.primaryColor;
   }

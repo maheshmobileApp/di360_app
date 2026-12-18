@@ -19,7 +19,7 @@ class SuppliesModuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Map these values from your Supplies model.
     final String name = item?.name ?? "N/A";
-    final String status = item?.status ?? "N/A";
+    final String status = item?.productStatus ?? "N/A";
 
     // Replace these placeholders with actual model fields.
     final String productType = item?.productType == "simple"

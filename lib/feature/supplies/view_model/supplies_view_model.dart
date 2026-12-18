@@ -7,7 +7,6 @@ import 'package:di360_flutter/feature/supplies/model/dental_professional_address
 import 'package:di360_flutter/feature/supplies/model/favourites_keys_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_account_towards_supplier_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_dental_suppliers.dart';
-import 'package:di360_flutter/feature/supplies/model/get_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_promotions_for_scoped_promotions.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
@@ -23,6 +22,7 @@ import 'package:di360_flutter/feature/supplies/repository/supplies_repo_impl.dar
 import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/utils/loader.dart';
+import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
 import 'package:flutter/material.dart';
 
@@ -652,6 +652,13 @@ class SuppliesViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /*double totalSelectedCartAmount = 0.0;
+
+  void addTotalSelectedCartAmount(double total) {
+    totalSelectedCartAmount += total;
+    notifyListeners();
+  }*/
+
   double get selectedProductsTotalPrice {
     final cartItems = suppliesCartData?.supplyCarts ?? [];
 
@@ -661,16 +668,105 @@ class SuppliesViewModel extends ChangeNotifier {
       final isSelected = _selectedProducts[item.id] ?? false;
 
       if (isSelected) {
-        final price = item.supply?.priceType == "inclusive"
-            ? item.supplyVariant?.sellingPrice ?? 0
-            : item.supplyVariant?.calaculatedPrice ?? 0;
-        final quantity = item.quantity ?? 0;
-
-        total += price * quantity;
+        total += _getCartItemTotalPrice(item);
       }
     }
 
     return total;
+  }
+
+  double _getCartItemTotalPrice(SupplyCarts item) {
+    final supply = item.supply;
+    final variant = item.supplyVariant;
+    final rawPrice = supply?.priceType == "exclusive"
+        ? variant?.calaculatedPrice
+        : variant?.sellingPrice;
+    final price = rawPrice is num
+        ? rawPrice.toDouble()
+        : double.tryParse(rawPrice?.toString() ?? '') ?? 0.0;
+    final quantity = item.quantity ?? 0;
+    final appliedPromotionId = item.supplyPromotionId;
+
+    final supplyPromotion = appliedPromotionId != null
+        ? supply?.supplyPromotionItems
+            ?.firstWhere(
+              (promotionItem) =>
+                  promotionItem.supplyPromotion?.id == appliedPromotionId,
+              orElse: () => SupplyPromotionItems(),
+            )
+            .supplyPromotion
+        : null;
+
+    final activeScopedPromotions = (scopedPromotions ?? [])
+        .where((promotion) =>
+            promotion.isActive == true &&
+            promotion.suppliersId == supply?.dentalSuppliersId &&
+            (promotion.categoryId == supply?.supplyCategoryId ||
+                promotion.brandId == supply?.supplyBrandId))
+        .toList();
+    final activeScopedPromotion = appliedPromotionId != null
+        ? activeScopedPromotions
+            .where((promotion) => promotion.id == appliedPromotionId)
+            .firstOrNull
+        : activeScopedPromotions.firstOrNull;
+
+    final type = supplyPromotion?.type ?? "";
+    final tiers = supplyPromotion?.config?.tiers ?? [];
+    final matchedTier = tiers.where((tier) => (tier.q ?? 0) <= quantity).fold<
+        Tiers?>(
+      null,
+      (best, tier) =>
+          best == null || (tier.q ?? 0) > (best.q ?? 0) ? tier : best,
+    );
+    final matchedBuyXGetYTier = tiers
+        .where((tier) => (tier.buyQty ?? 0) <= quantity)
+        .fold<Tiers?>(
+      null,
+      (best, tier) =>
+          best == null || (tier.buyQty ?? 0) > (best.buyQty ?? 0)
+              ? tier
+              : best,
+    );
+    final finalTier = type == PromotionType.buyXGetYOff.value
+        ? matchedBuyXGetYTier
+        : matchedTier;
+
+    var discount = 0;
+    if (type == PromotionType.percentageDiscount.value ||
+        type == PromotionType.bulkAndVolumeDiscount.value) {
+      discount = finalTier?.d?.toInt() ?? 0;
+    } else if (type == PromotionType.fixedAmountDiscount.value) {
+      discount = supplyPromotion?.config?.amountOff ?? 0;
+    } else if (type == PromotionType.buyXGetYOff.value) {
+      discount = finalTier?.discountPct?.toInt() ?? 0;
+    } else if (type == PromotionType.clearanceDiscount.value) {
+      discount = supplyPromotion?.config?.percentOff ?? 0;
+    }
+
+    final hasMatchingScopedPromotion = activeScopedPromotion?.isActive == true &&
+        (supply?.supplyCategoryId == activeScopedPromotion?.categoryId ||
+            supply?.supplyBrandId == activeScopedPromotion?.brandId);
+    final offerIsEligible = hasMatchingScopedPromotion ||
+        (type == PromotionType.percentageDiscount.value &&
+            finalTier != null) ||
+        type == PromotionType.fixedAmountDiscount.value ||
+        (type == PromotionType.bulkAndVolumeDiscount.value &&
+            finalTier != null) ||
+        (type == PromotionType.buyXGetYOff.value && finalTier != null) ||
+        type == PromotionType.clearanceDiscount.value;
+
+    final offerPrice = activeScopedPromotion?.isActive == true
+        ? price * (1 - (activeScopedPromotion?.config?.percentOff ?? 0) / 100)
+        : type == PromotionType.percentageDiscount.value ||
+                type == PromotionType.bulkAndVolumeDiscount.value ||
+                type == PromotionType.buyXGetYOff.value ||
+                type == PromotionType.clearanceDiscount.value
+            ? price * (1 - discount / 100)
+            : type == PromotionType.fixedAmountDiscount.value
+                ? price - discount
+                : price;
+
+    return (offerIsEligible ? offerPrice : price) * quantity;
   }
 
   List<String> filterStates = [
@@ -1467,7 +1563,7 @@ class SuppliesViewModel extends ChangeNotifier {
 
   Future<void> syncProductFreeItems(
       String cartIds, String promotionId, BuildContext context) async {
-            Loaders.circularShowLoader(context);
+    Loaders.circularShowLoader(context);
 
     final editVersion = _freeItemEditVersions[cartIds] ?? 0;
     final cartObjects = freeVariantsObject
@@ -1494,8 +1590,7 @@ class SuppliesViewModel extends ChangeNotifier {
     if ((_freeItemEditVersions[cartIds] ?? 0) == editVersion) {
       _unsavedFreeItemCartIds.remove(cartIds);
     }
-        Loaders.circularHideLoader(context);
-
+    Loaders.circularHideLoader(context);
 
     scaffoldMessenger("Free Item Updated");
     notifyListeners();

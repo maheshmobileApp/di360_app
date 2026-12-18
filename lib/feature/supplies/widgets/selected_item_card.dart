@@ -101,7 +101,8 @@ class SelectedItemCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     _textWidget(
                         "Product Id : ", productId == "" ? "N/A" : productId),
-                    _textWidget("Price : ", "\$ ${price}",),//mainPrice: mainPrice
+                    _textWidget("Price : ", "\$ ${price}",
+                        mainPrice: "\$ ${mainPrice}"),
                     _textWidget("Paid QTY : ", quantity.toString()),
                     _textWidget("Total : ", "\$ ${total}"),
                   ],
@@ -204,31 +205,29 @@ class SelectedItemCard extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (mainPrice != "")
-                Flexible(
-                  child: Text(
-                    mainPrice,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyles.regular1(
-                      color: AppColors.greyLight,
-                      decoration: TextDecoration.lineThrough,
-                    ),
-                  ),
-                ),
-              if (mainPrice != "") const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyles.bold2(
-                    color: AppColors.primaryColor,
-                  ),
+              Text(
+                value,
+                maxLines: 1,
+                textAlign: TextAlign.start,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyles.bold2(
+                  color: AppColors.primaryColor,
                 ),
               ),
+              if (mainPrice != "")
+                Text(
+                  mainPrice,
+                  maxLines: 2,
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.regular1(
+                    color: AppColors.black,
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
             ],
           ),
         ),

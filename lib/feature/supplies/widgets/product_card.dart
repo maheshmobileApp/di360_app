@@ -290,7 +290,7 @@ class ProductCard extends StatelessWidget {
                         children: [
                           Icon(Icons.local_offer,
                               color: AppColors.whiteColor, size: 14),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 6),
                           Flexible(
                             child: Text(
                               _scopePromoText(scopePromotion),
@@ -303,56 +303,63 @@ class ProductCard extends StatelessWidget {
                         ],
                       ),
                     ))),
-          if (offer != null)
+          if (offer != null && offer.type == PromotionType.buyXGetYFree.value)
             Positioned(
                 top: offer.type == PromotionType.buyXGetYFree.value ? 70 : 100,
                 left: 4,
-                child: offer.type == PromotionType.buyXGetYFree.value
-                    ? Container(
-                        width: 65,
-                        height: 65,
-                        alignment: Alignment.center,
-                        decoration:  BoxDecoration(
-                          color: Color.fromARGB(255, 236, 5, 71),
-                          shape: BoxShape.circle,
-                          border: Border.all(color:AppColors.yellowColor)
-                        ),
-                        padding: const EdgeInsets.all(6),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
+                child: Container(
+                  width: 65,
+                  height: 65,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: Color.fromARGB(255, 236, 5, 71),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.yellowColor)),
+                  padding: const EdgeInsets.all(6),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _promoText(offer),
+                      textAlign: TextAlign.center,
+                      style: TextStyles.bold1(
+                        color: AppColors.whiteColor,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                )),
+          if (offer != null && offer.type != PromotionType.buyXGetYFree.value)
+            Positioned(
+                top:  90,
+                left: 4,
+                right: 4,
+                child: Container(
+                  decoration: BoxDecoration(
+                      color: const Color.fromARGB(255, 236, 5, 71),
+                      borderRadius: BorderRadius.all(Radius.circular(4))),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.local_offer,
+                            color: AppColors.whiteColor, size: 16),
+                        SizedBox(width: 6),
+                        Flexible(
                           child: Text(
                             _promoText(offer),
-                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyles.bold1(
-                              color: AppColors.whiteColor,
-                              fontSize: 16,
-                            ),
+                                color: AppColors.whiteColor, fontSize: 8),
                           ),
                         ),
-                      )
-                    : Container(
-                        decoration: BoxDecoration(
-                            color: const Color.fromARGB(255, 236, 5, 71),
-                            borderRadius: BorderRadius.all(Radius.circular(4))),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 2),
-                          child: Row(
-                            children: [
-                              Icon(Icons.local_offer,
-                                  color: AppColors.whiteColor, size: 16),
-                              SizedBox(width: 6),
-                              Text(
-                                _promoText(offer),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyles.bold1(
-                                    color: AppColors.whiteColor, fontSize: 8),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )),
+                      ],
+                    ),
+                  ),
+                )),
           Positioned(
               top: 10,
               right: 10,
@@ -472,4 +479,3 @@ int _getTagCount(SupplyPromotion? offerDetails) {
 
   return (0, 0);
 }
-
