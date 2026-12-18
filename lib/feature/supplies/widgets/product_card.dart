@@ -312,9 +312,10 @@ class ProductCard extends StatelessWidget {
                         width: 65,
                         height: 65,
                         alignment: Alignment.center,
-                        decoration: const BoxDecoration(
+                        decoration:  BoxDecoration(
                           color: Color.fromARGB(255, 236, 5, 71),
                           shape: BoxShape.circle,
+                          border: Border.all(color:AppColors.yellowColor)
                         ),
                         padding: const EdgeInsets.all(6),
                         child: FittedBox(

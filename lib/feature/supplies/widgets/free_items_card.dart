@@ -75,14 +75,17 @@ Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
     padding: EdgeInsets.zero,
     itemBuilder: (context, index) {
       final product = supplyCarts[index];
+
       final promotions =
           vm.getPromotionsForScopedPromotionsData?.supplyPromotions ?? [];
       final appliedPromotionId = promotions
-    .firstWhere(
-      (promotion) => promotion.suppliersId == product.supply?.dentalSuppliersId && promotion.isActive == true,
-      orElse: () => SupplyPromotions(),
-    )
-    .id;
+          .firstWhere(
+            (promotion) =>
+                promotion.suppliersId == product.supply?.dentalSuppliersId &&
+                promotion.isActive == true,
+            orElse: () => SupplyPromotions(),
+          )
+          .id;
       final promotionItem = product.supply?.supplyPromotionItems?.firstWhere(
         (item) =>
             /*item.promotionId == appliedPromotionId &&
@@ -92,17 +95,24 @@ Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
         orElse: () => SupplyPromotionItems(),
       );
       final promotion = promotionItem?.supplyPromotion;
+      final isDifferentProductType =
+          promotion?.config?.freeSkuType == "Different product";
+
 
       if (promotion?.type != PromotionType.buyXGetYFree.value) {
         return const SizedBox.shrink();
       }
 
-      final freePromotionItems = (promotion?.supplyPromotionItems ?? [])
-          .where((item) =>
-              item.itemRole == 'FREE' &&
-              item.supplyId == promotionItem?.supplyId &&
-              item.supply?.id == promotionItem?.supplyId)
-          .toList();
+      final freePromotionItems = isDifferentProductType
+          ? (promotion?.supplyPromotionItems ?? [])
+              .where((item) => item.itemRole == 'FREE')
+              .toList()
+          : (promotion?.supplyPromotionItems ?? [])
+              .where((item) =>
+                  item.itemRole == 'FREE' &&
+                  item.supplyId == promotionItem?.supplyId &&
+                  item.supply?.id == promotionItem?.supplyId)
+              .toList();
       if (freePromotionItems.isEmpty) {
         return const SizedBox.shrink();
       }

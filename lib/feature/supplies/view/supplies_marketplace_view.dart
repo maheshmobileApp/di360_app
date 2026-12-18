@@ -199,6 +199,7 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
                   final variantId =
                       supply.supplyVariants?.firstOrNull?.id ?? "";
                   final quantity = vm.getQuantity(supplyId);
+                  await vm.getSuppliesCart(context);
 
                   final cartItem = vm.getCartItemBySupplyId(supplyId);
 

@@ -1,6 +1,8 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
+import 'package:di360_flutter/feature/supplies/model/get_promotions_for_scoped_promotions.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/delivery_and_notes_card.dart';
@@ -10,6 +12,7 @@ import 'package:di360_flutter/feature/supplies/widgets/payment_mode_card.dart';
 import 'package:di360_flutter/feature/supplies/widgets/selected_item_card.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
+import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -45,7 +48,29 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
     }).toList();
 
     final lines = vm.checkoutResponse?.lines;
+    final promotions =
+        vm.getPromotionsForScopedPromotionsData?.supplyPromotions ?? [];
 
+    final hasFreePromotion = proceedItems.any((product) {
+      final appliedPromotionId = product.supplyPromotionId ??
+          promotions
+              .firstWhere(
+                (promotion) =>
+                    promotion.suppliersId ==
+                        product.supply?.dentalSuppliersId &&
+                    promotion.isActive == true,
+                orElse: () => SupplyPromotions(),
+              )
+              .id;
+
+      return product.supply?.supplyPromotionItems?.any(
+            (item) =>
+                item.supplyPromotion?.isActive == true &&
+                item.supplyPromotion?.type ==
+                    PromotionType.buyXGetYFree.value,
+          ) ??
+          false;
+    });
     final supplier = proceedItems.isNotEmpty
         ? proceedItems.first.supply?.dentalSupplier?.businessName ?? ""
         : "";
@@ -170,7 +195,8 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                   SizedBox(
                     height: 10,
                   ),
-                  FreeItemsCard(supplyCarts: proceedItems),
+                  if (hasFreePromotion)
+                    FreeItemsCard(supplyCarts: proceedItems),
                   DeliveryAndNotesCard(),
                   PaymentModeCard(),
                   OrderSummaryCard(

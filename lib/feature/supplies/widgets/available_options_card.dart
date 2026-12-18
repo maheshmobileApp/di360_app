@@ -134,7 +134,8 @@ class AvailableOptionsCard extends StatelessWidget {
                           suppliesDetails: suppliesDetails,
                         );
                     }),
-                  _totalWidget(total.toStringAsFixed(2), () {
+                  _totalWidget(total.toStringAsFixed(2), () async {
+                       await vm.getSuppliesCart(context);
                     vm.addMultipleProductsToCart(
                       context,
                       suppliesDetails?.id ?? "",
