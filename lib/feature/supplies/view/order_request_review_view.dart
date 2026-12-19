@@ -42,6 +42,7 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
     final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
+    final scopedPromotions = vm.suppliesCartData?.scopedPromotions?.firstWhere((a) => a.isActive == true);
 
     final proceedItems = cartItems.where((item) {
       return widget.selectedProducts[item.id!] ?? false;
@@ -66,8 +67,7 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
       return product.supply?.supplyPromotionItems?.any(
             (item) =>
                 item.supplyPromotion?.isActive == true &&
-                item.supplyPromotion?.type ==
-                    PromotionType.buyXGetYFree.value,
+                item.supplyPromotion?.type == PromotionType.buyXGetYFree.value,
           ) ??
           false;
     });
@@ -141,6 +141,7 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                                       final item = proceedItems[index];
                                       final line = lines?[index];
                                       return SelectedItemCard(
+                                        scopedPromotions: scopedPromotions,
                                           line: line,
                                           checkbox: false,
                                           embedded: true,

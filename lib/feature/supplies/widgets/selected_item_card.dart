@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
@@ -20,23 +21,24 @@ class SelectedItemCard extends StatelessWidget {
   final bool menuOptions;
   final bool embedded;
   final Lines? line;
+  final ScopedPromotions? scopedPromotions;
 
-  const SelectedItemCard({
-    super.key,
-    required this.item,
-    required this.isSelected,
-    required this.productId,
-    required this.productName,
-    this.imageUrl,
-    this.onChecked,
-    this.onMenuSelected,
-    this.onIncrease,
-    this.onDecrease,
-    this.checkbox = true,
-    this.menuOptions = true,
-    this.embedded = false,
-    required this.line,
-  });
+  const SelectedItemCard(
+      {super.key,
+      required this.item,
+      required this.isSelected,
+      required this.productId,
+      required this.productName,
+      this.imageUrl,
+      this.onChecked,
+      this.onMenuSelected,
+      this.onIncrease,
+      this.onDecrease,
+      this.checkbox = true,
+      this.menuOptions = true,
+      this.embedded = false,
+      required this.line,
+      required this.scopedPromotions});
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +112,7 @@ class SelectedItemCard extends StatelessWidget {
                     _textWidget(
                         "Product Id : ", productId == "" ? "N/A" : productId),
                     _textWidget("Price : ", "\$ ${price}",
-                        mainPrice: price == mainPrice ? "": "\$ ${mainPrice}"),
+                        mainPrice: price == mainPrice ? "" : "\$ ${mainPrice}"),
                     _textWidget("Paid QTY : ", quantity.toString()),
                     _textWidget("Total : ", "\$ ${total}"),
                   ],
@@ -139,42 +141,7 @@ class SelectedItemCard extends StatelessWidget {
             ],
           ),
 
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.greenColor.withOpacity(0.12),
-                  border: Border.all(
-                    color: AppColors.greenColor.withOpacity(0.35),
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline,
-                        color: AppColors.greenColor,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _offerTextForCard(promotion, quantity, item),
-                        style: TextStyles.bold2(
-                          color: AppColors.greenColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          __offerTextContainer(promotion, quantity, item, scopedPromotions),
 
           /* const Padding(
               padding: EdgeInsets.symmetric(
@@ -281,11 +248,53 @@ class SelectedItemCard extends StatelessWidget {
   }
 }
 
-String _offerTextForCard(
-    SupplyPromotion? promotion, int addQty, SupplyCarts item) {
+Widget __offerTextContainer(SupplyPromotion? promotion, int addQty,
+    SupplyCarts item, ScopedPromotions? scopedPromotions) {
+  final value = _offerTextForCard(promotion, addQty, item, scopedPromotions);
+  return value != "" ? Align(
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.greenColor.withOpacity(0.12),
+          border: Border.all(
+            color: AppColors.greenColor.withOpacity(0.35),
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.check_circle_outline,
+                color: AppColors.greenColor,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _offerTextForCard(promotion, addQty, item, scopedPromotions),
+                style: TextStyles.bold2(
+                  color: AppColors.greenColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  ): SizedBox.shrink();
+}
+
+String _offerTextForCard(SupplyPromotion? promotion, int addQty,
+    SupplyCarts item, ScopedPromotions? scopedPromotions) {
   final type = promotion?.type;
   final tiers = promotion?.config?.tiers;
   final supplyId = item.supply?.id;
+  final brand = item.supply?.supplyBrandId;
+  final category = item.supply?.supplyCategoryId;
   final matchedTier =
       tiers?.where((tier) => (tier.q ?? 0) <= addQty).fold<Tiers?>(
             null,
@@ -309,6 +318,7 @@ String _offerTextForCard(
             (total, freeItem) => total + (freeItem.quantity ?? 0),
           ) ??
       0;
+  final scopedType = scopedPromotions?.type;
 
   if (type == PromotionType.percentageDiscount.value) {
     return "${matchedTier?.d} % discount applied";
@@ -322,6 +332,12 @@ String _offerTextForCard(
     return "${clearence} % discount applied";
   } else if (type == PromotionType.buyXGetYFree.value) {
     return "${freeItemCount} free item selected";
+  } else if (scopedType == PromotionType.brandDiscount.value &&
+      brand == scopedPromotions?.brandId) {
+    return "${scopedPromotions?.config?.percentOff} % discount applied";
+  } else if (scopedType == PromotionType.categoryDiscount.value &&
+      category == scopedPromotions?.categoryId) {
+    return "${scopedPromotions?.config?.percentOff} % discount applied";
   }
   return "";
 }
