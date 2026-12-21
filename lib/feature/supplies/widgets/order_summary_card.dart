@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
+import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
@@ -16,6 +17,7 @@ class OrderSummaryCard extends StatelessWidget {
   final String gst;
   final String estimatedTotal;
   final int minProducts;
+  final List<SupplyCarts> supplyCarts;
 
   const OrderSummaryCard({
     required this.supplier,
@@ -26,6 +28,7 @@ class OrderSummaryCard extends StatelessWidget {
     required this.gst,
     required this.estimatedTotal,
     required this.minProducts,
+    required this.supplyCarts,
     super.key,
   });
 
@@ -84,7 +87,8 @@ class OrderSummaryCard extends StatelessWidget {
                       totalPrice,
                       minProducts,
                       shipping,
-                      context)
+                      context,
+                      supplyCarts)
                 ]),
           )),
     );
@@ -103,13 +107,14 @@ _infoDetailColumn(
     String total,
     int minProducts,
     CheckoutResponse? shipping,
-    BuildContext context) {
+    BuildContext context,
+    List<SupplyCarts> supplyCarts) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _infoRow("Supplier", supplier ?? ''),
       _infoRow("Total Selected Items", itemsCount.toString()),
-      _appliedPromotions(shipping?.lines ?? []),
+      _appliedPromotions(shipping?.lines ?? [], supplyCarts),
       Divider(),
       _shippingMethod(vm, (minProducts - uniqueCount), shipping, context),
       Divider(),
@@ -138,10 +143,19 @@ _infoDetailColumn(
   );
 }
 
-_appliedPromotions(List<Lines>? lines) {
-  final listOfPromotions =
-      lines?.where((a) => a.promotionId != null).toList() ?? [];
-  if (listOfPromotions.isEmpty) return const SizedBox.shrink();
+_appliedPromotions(List<Lines>? lines, List<SupplyCarts> supplyCarts) {
+  final listOfPromotions = lines
+          ?.where((line) =>
+              line.promotionId != null &&
+              line.isFree != true &&
+              line.promotionType != PromotionType.buyXGetYFree.value)
+          .toList() ??
+      [];
+  final freeItemsSummary = _getFreeItemsSummary(supplyCarts);
+  if (listOfPromotions.isEmpty && freeItemsSummary == null) {
+    return const SizedBox.shrink();
+  }
+
   return Container(
     decoration: BoxDecoration(
       color: AppColors.whiteColor,
@@ -156,7 +170,7 @@ _appliedPromotions(List<Lines>? lines) {
             children: [
               Icon(Icons.local_offer, color: AppColors.greenColor, size: 20),
               Text(
-                "Applied Promotions (${listOfPromotions.length})",
+                "Applied Promotions", // (${listOfPromotions.length})",
                 style: TextStyles.semiBold(color: AppColors.greenColor),
               ),
             ],
@@ -169,7 +183,9 @@ _appliedPromotions(List<Lines>? lines) {
             final isFree = line.isFree ?? false;
             final discountText = _discountText(
                 discountType, line.itemDiscountCents ?? 0,
-                quantity: line.quantity ?? 1, grossCents: line.grossCents, isFree : isFree);
+                quantity: line.quantity ?? 1,
+                grossCents: line.grossCents,
+                isFree: isFree);
 
             return Row(
               mainAxisAlignment: MainAxisAlignment.start,
@@ -181,10 +197,88 @@ _appliedPromotions(List<Lines>? lines) {
               ],
             );
           }),
+          if (freeItemsSummary != null)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "${freeItemsSummary.selected} free items selected ",
+                  style: TextStyles.medium2(color: AppColors.black),
+                ),
+                Text(
+                  "${freeItemsSummary.selected}/${freeItemsSummary.eligible} free",
+                  style: TextStyles.bold2(color: AppColors.greenColor),
+                ),
+              ],
+            ),
         ],
       ),
     ),
   );
+}
+
+_FreeItemsSummary? _getFreeItemsSummary(List<SupplyCarts> supplyCarts) {
+  var hasFreePromotion = false;
+  var selectedCount = 0;
+  var eligibleCount = 0;
+
+  for (final cart in supplyCarts) {
+    final promotionItems = cart.supply?.supplyPromotionItems ?? [];
+    final promotionId = cart.supplyPromotionId;
+    final promotionItem = promotionId != null && promotionId.isNotEmpty
+        ? promotionItems
+            .where((item) => item.supplyPromotion?.id == promotionId)
+            .firstOrNull
+        : promotionItems
+            .where((item) =>
+                item.supplyPromotion?.isActive == true &&
+                item.supplyPromotion?.type == PromotionType.buyXGetYFree.value)
+            .firstOrNull;
+    final promotion = promotionItem?.supplyPromotion;
+    if (promotion?.isActive != true ||
+        promotion?.type != PromotionType.buyXGetYFree.value) {
+      continue;
+    }
+
+    hasFreePromotion = true;
+    selectedCount += (cart.supplyCartFreeItems ?? []).fold<int>(
+      0,
+      (total, freeItem) => total + (freeItem.quantity ?? 0),
+    );
+
+    final quantity = cart.quantity ?? 0;
+    final matchedTier = (promotion?.config?.tiers ?? [])
+        .where((tier) => ((tier.buyQty as num?)?.toInt() ?? 0) <= quantity)
+        .fold<Tiers?>(
+      null,
+      (best, tier) {
+        final tierBuyQty = (tier.buyQty as num?)?.toInt() ?? 0;
+        final bestBuyQty = (best?.buyQty as num?)?.toInt() ?? 0;
+        return best == null || tierBuyQty > bestBuyQty ? tier : best;
+      },
+    );
+    final buyQty = (matchedTier?.buyQty as num?)?.toInt() ?? 0;
+    final freeQty = (matchedTier?.freeQty as num?)?.toInt() ?? 0;
+    if (buyQty > 0) {
+      eligibleCount += (quantity ~/ buyQty) * freeQty;
+    }
+  }
+
+  if (!hasFreePromotion) return null;
+  return _FreeItemsSummary(
+    selected: selectedCount,
+    eligible: eligibleCount,
+  );
+}
+
+class _FreeItemsSummary {
+  final int selected;
+  final int eligible;
+
+  const _FreeItemsSummary({
+    required this.selected,
+    required this.eligible,
+  });
 }
 
 String _discountText(

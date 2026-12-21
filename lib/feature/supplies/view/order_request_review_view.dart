@@ -236,6 +236,7 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                   DeliveryAndNotesCard(),
                   PaymentModeCard(),
                   OrderSummaryCard(
+                    supplyCarts: proceedItems,
                     supplier: supplier,
                     subTotal: (subTotal).toStringAsFixed(2),
                     gst: (subTotal * 10 / 110).toStringAsFixed(2),
