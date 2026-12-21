@@ -540,6 +540,7 @@ class SuppliesViewModel extends ChangeNotifier {
       Loaders.circularShowLoader(context);
     }
     final variables = {"id": id, "amount": amount};
+    print("*******$variables");
 
     await repo.increaseQuantityById(variables);
     if (refreshCart) {
@@ -712,21 +713,20 @@ class SuppliesViewModel extends ChangeNotifier {
 
     final type = supplyPromotion?.type ?? "";
     final tiers = supplyPromotion?.config?.tiers ?? [];
-    final matchedTier = tiers.where((tier) => (tier.q ?? 0) <= quantity).fold<
-        Tiers?>(
-      null,
-      (best, tier) =>
-          best == null || (tier.q ?? 0) > (best.q ?? 0) ? tier : best,
-    );
-    final matchedBuyXGetYTier = tiers
-        .where((tier) => (tier.buyQty ?? 0) <= quantity)
-        .fold<Tiers?>(
-      null,
-      (best, tier) =>
-          best == null || (tier.buyQty ?? 0) > (best.buyQty ?? 0)
-              ? tier
-              : best,
-    );
+    final matchedTier =
+        tiers.where((tier) => (tier.q ?? 0) <= quantity).fold<Tiers?>(
+              null,
+              (best, tier) =>
+                  best == null || (tier.q ?? 0) > (best.q ?? 0) ? tier : best,
+            );
+    final matchedBuyXGetYTier =
+        tiers.where((tier) => (tier.buyQty ?? 0) <= quantity).fold<Tiers?>(
+              null,
+              (best, tier) =>
+                  best == null || (tier.buyQty ?? 0) > (best.buyQty ?? 0)
+                      ? tier
+                      : best,
+            );
     final finalTier = type == PromotionType.buyXGetYOff.value
         ? matchedBuyXGetYTier
         : matchedTier;
@@ -743,12 +743,12 @@ class SuppliesViewModel extends ChangeNotifier {
       discount = supplyPromotion?.config?.percentOff ?? 0;
     }
 
-    final hasMatchingScopedPromotion = activeScopedPromotion?.isActive == true &&
-        (supply?.supplyCategoryId == activeScopedPromotion?.categoryId ||
-            supply?.supplyBrandId == activeScopedPromotion?.brandId);
+    final hasMatchingScopedPromotion =
+        activeScopedPromotion?.isActive == true &&
+            (supply?.supplyCategoryId == activeScopedPromotion?.categoryId ||
+                supply?.supplyBrandId == activeScopedPromotion?.brandId);
     final offerIsEligible = hasMatchingScopedPromotion ||
-        (type == PromotionType.percentageDiscount.value &&
-            finalTier != null) ||
+        (type == PromotionType.percentageDiscount.value && finalTier != null) ||
         type == PromotionType.fixedAmountDiscount.value ||
         (type == PromotionType.bulkAndVolumeDiscount.value &&
             finalTier != null) ||

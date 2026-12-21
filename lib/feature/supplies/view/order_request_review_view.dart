@@ -42,7 +42,9 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
   Widget build(BuildContext context) {
     final vm = context.watch<SuppliesViewModel>();
     final cartItems = vm.suppliesCartData?.supplyCarts ?? [];
-    final scopedPromotions = vm.suppliesCartData?.scopedPromotions?.firstWhere((a) => a.isActive == true);
+    final scopedPromotions = vm.suppliesCartData?.scopedPromotions
+        ?.where((promotion) => promotion.isActive == true)
+        .firstOrNull;
 
     final proceedItems = cartItems.where((item) {
       return widget.selectedProducts[item.id!] ?? false;
@@ -142,40 +144,73 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                                       final line = lines?[index];
                                       return SelectedItemCard(
                                         scopedPromotions: scopedPromotions,
-                                          line: line,
-                                          checkbox: false,
-                                          embedded: true,
-                                          item: item,
-                                          isSelected:
-                                              vm.isProductSelected(item.id!),
-                                          imageUrl: item.supply?.image
-                                                      ?.isNotEmpty ==
-                                                  true
-                                              ? item.supply!.image!.first.url ??
-                                                  ""
-                                              : "",
-                                          productId:
-                                              item.supplyVariant?.skuCode ?? "",
-                                          productName: item.supply?.name ?? "",
-                                          onChecked: (value) {
-                                            vm.toggleProduct(
-                                                item, value ?? false);
-                                          },
-                                          menuOptions: true,
-                                          onMenuSelected: (value) {
-                                            switch (value) {
-                                              case 'delete':
-                                                showAlertMessage(context,
-                                                    "Are you really want to delete this cart item ?",
-                                                    no: "No", yes: "Yes",
-                                                    onBack: () async {
-                                                  await vm.deleteCartItem(
-                                                      context, item.id ?? "");
-                                                });
+                                        line: line,
+                                        checkbox: false,
+                                        embedded: true,
+                                        item: item,
+                                        isSelected:
+                                            vm.isProductSelected(item.id!),
+                                        imageUrl: item.supply?.image
+                                                    ?.isNotEmpty ==
+                                                true
+                                            ? item.supply!.image!.first.url ??
+                                                ""
+                                            : "",
+                                        productId:
+                                            item.supplyVariant?.skuCode ?? "",
+                                        productName: item.supply?.name ?? "",
+                                        onChecked: (value) {
+                                          vm.toggleProduct(
+                                              item, value ?? false);
+                                        },
+                                        menuOptions: true,
+                                        onMenuSelected: (value) {
+                                          switch (value) {
+                                            case 'delete':
+                                              showAlertMessage(context,
+                                                  "Are you really want to delete this cart item ?",
+                                                  no: "No",
+                                                  yes: "Yes", onBack: () async {
+                                                await vm.deleteCartItem(
+                                                    context, item.id ?? "");
+                                              });
 
-                                                break;
-                                            }
-                                          });
+                                              break;
+                                          }
+                                        },
+                                        onDecrease: () async {
+                                          await vm.decreaseQuantityById(
+                                              context, item.id ?? "");
+                                          await vm.checkoutPreview(
+                                            context,
+                                            item.supply?.dentalSuppliersId ??
+                                                "",
+                                            "STANDARD",
+                                          );
+                                        },
+                                        onIncrease: () async {
+                                          if ((item.supplyVariant
+                                                      ?.availableStock ??
+                                                  0) !=
+                                              (item.quantity ?? 0)) {
+                                            await vm.increaseQuantityById(
+                                              context,
+                                              item.id ?? "",
+                                              1,
+                                              showLoader: false,
+                                            );
+                                            await vm.checkoutPreview(
+                                              context,
+                                              item.supply?.dentalSuppliersId ??
+                                                  "",
+                                              "STANDARD",
+                                            );
+                                          } else {
+                                            scaffoldMessenger(
+                                                "No stock available");
+                                          }
+                                        },
+                                      );
                                     },
                                   ),
                                 ],

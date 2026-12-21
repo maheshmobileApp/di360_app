@@ -4,6 +4,7 @@ import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
+import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:flutter/material.dart';
 
@@ -142,13 +143,8 @@ class SelectedItemCard extends StatelessWidget {
           ),
 
           __offerTextContainer(promotion, quantity, item, scopedPromotions),
-
-          /* const Padding(
-              padding: EdgeInsets.symmetric(
-                vertical: 14,
-              ),
-              child: Divider(height: 1),
-            ),
+          SizedBox(height: 4,),
+           Divider(height: 1),
 
             /// Bottom Section
             Row(
@@ -172,7 +168,7 @@ class SelectedItemCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      "AUD ${total.toStringAsFixed(2)}",
+                      "AUD ${total}",
                       style: TextStyles.bold3(
                         color: AppColors.primaryColor,
                       ),
@@ -180,7 +176,7 @@ class SelectedItemCard extends StatelessWidget {
                   ],
                 ),
               ],
-            ),*/
+            ),
         ],
       ),
     );
@@ -250,45 +246,56 @@ class SelectedItemCard extends StatelessWidget {
 
 Widget __offerTextContainer(SupplyPromotion? promotion, int addQty,
     SupplyCarts item, ScopedPromotions? scopedPromotions) {
-  final value = _offerTextForCard(promotion, addQty, item, scopedPromotions);
-  return value != "" ? Align(
-    alignment: Alignment.centerLeft,
-    child: Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.greenColor.withOpacity(0.12),
-          border: Border.all(
-            color: AppColors.greenColor.withOpacity(0.35),
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.check_circle_outline,
-                color: AppColors.greenColor,
-                size: 16,
+  final offerText = _offerTextForCard(
+    promotion,
+    addQty,
+    item,
+    scopedPromotions,
+  );
+  if (offerText.text.isEmpty) return const SizedBox.shrink();
+
+  final color =
+      offerText.isApplied ? AppColors.greenColor : AppColors.primaryColor;
+  return Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.12),
+                border: Border.all(
+                  color: color.withOpacity(0.35),
+                ),
+                borderRadius: BorderRadius.circular(20),
               ),
-              const SizedBox(width: 6),
-              Text(
-                _offerTextForCard(promotion, addQty, item, scopedPromotions),
-                style: TextStyles.bold2(
-                  color: AppColors.greenColor,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      offerText.isApplied
+                          ? Icons.check_circle_outline
+                          : Icons.local_offer_outlined,
+                      color: color,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      offerText.text,
+                      style: TextStyles.bold2(
+                        color: color,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    ),
-  ): SizedBox.shrink();
+        );
 }
 
-String _offerTextForCard(SupplyPromotion? promotion, int addQty,
+_OfferText _offerTextForCard(SupplyPromotion? promotion, int addQty,
     SupplyCarts item, ScopedPromotions? scopedPromotions) {
   final type = promotion?.type;
   final tiers = promotion?.config?.tiers;
@@ -309,6 +316,19 @@ String _offerTextForCard(SupplyPromotion? promotion, int addQty,
                     ? tier
                     : best,
           );
+  final nextTier = tiers?.where((tier) => (tier.q ?? 0) > addQty).fold<Tiers?>(
+        null,
+        (next, tier) =>
+            next == null || (tier.q ?? 0) < (next.q ?? 0) ? tier : next,
+      );
+  final nextBuyXGetYTier =
+      tiers?.where((tier) => (tier.buyQty ?? 0) > addQty).fold<Tiers?>(
+            null,
+            (next, tier) =>
+                next == null || (tier.buyQty ?? 0) < (next.buyQty ?? 0)
+                    ? tier
+                    : next,
+          );
   final fixedAmount = promotion?.config?.amountOff;
   final clearence = promotion?.config?.percentOff;
   final freeItemCount = item.supplyCartFreeItems
@@ -321,23 +341,70 @@ String _offerTextForCard(SupplyPromotion? promotion, int addQty,
   final scopedType = scopedPromotions?.type;
 
   if (type == PromotionType.percentageDiscount.value) {
-    return "${matchedTier?.d} % discount applied";
+    if (matchedTier != null) {
+      return _OfferText("${matchedTier.d} % discount applied",
+          isApplied: true);
+    }
+    if (nextTier != null) {
+      final quantityNeeded = (nextTier.q as num).toInt() - addQty;
+      return _OfferText("Add $quantityNeeded more to get ${nextTier.d}% off",
+          isApplied: false);
+    }
+    return const _OfferText("", isApplied: false);
   } else if (type == PromotionType.fixedAmountDiscount.value) {
-    return "\$ ${fixedAmount} discount applied";
+    return _OfferText("\$ ${fixedAmount} discount applied", isApplied: true);
   } else if (type == PromotionType.bulkAndVolumeDiscount.value) {
-    return "${matchedTier?.d} % discount applied";
+    if (matchedTier != null) {
+      return _OfferText("${matchedTier.d} % discount applied",
+          isApplied: true);
+    }
+    if (nextTier != null) {
+      final quantityNeeded = (nextTier.q as num).toInt() - addQty;
+      return _OfferText("Add $quantityNeeded more to get ${nextTier.d}% off",
+          isApplied: false);
+    }
+    return const _OfferText("", isApplied: false);
   } else if (type == PromotionType.buyXGetYOff.value) {
-    return "${matchedTierBuyXGetY?.discountPct} % off $addQty ${addQty == 1 ? "unit" : "units"}";
+    if (matchedTierBuyXGetY == null && nextBuyXGetYTier != null) {
+      final quantityNeeded = (nextBuyXGetYTier.buyQty as num).toInt() - addQty;
+      return _OfferText(
+        "Add $quantityNeeded more to get ${nextBuyXGetYTier.discountPct}% off",
+        isApplied: false,
+      );
+    }
+    if (matchedTierBuyXGetY == null) {
+      return const _OfferText("", isApplied: false);
+    }
+    return _OfferText(
+      "${matchedTierBuyXGetY.discountPct} % off $addQty ${addQty == 1 ? "unit" : "units"}",
+      isApplied: true,
+    );
   } else if (type == PromotionType.clearanceDiscount.value) {
-    return "${clearence} % discount applied";
+    return _OfferText("${clearence} % discount applied", isApplied: true);
   } else if (type == PromotionType.buyXGetYFree.value) {
-    return "${freeItemCount} free item selected";
+    return _OfferText(
+      "${freeItemCount} free item selected",
+      isApplied: freeItemCount > 0,
+    );
   } else if (scopedType == PromotionType.brandDiscount.value &&
       brand == scopedPromotions?.brandId) {
-    return "${scopedPromotions?.config?.percentOff} % discount applied";
+    return _OfferText(
+      "${scopedPromotions?.config?.percentOff} % discount applied",
+      isApplied: true,
+    );
   } else if (scopedType == PromotionType.categoryDiscount.value &&
       category == scopedPromotions?.categoryId) {
-    return "${scopedPromotions?.config?.percentOff} % discount applied";
+    return _OfferText(
+      "${scopedPromotions?.config?.percentOff} % discount applied",
+      isApplied: true,
+    );
   }
-  return "";
+  return const _OfferText("", isApplied: false);
+}
+
+class _OfferText {
+  final String text;
+  final bool isApplied;
+
+  const _OfferText(this.text, {required this.isApplied});
 }

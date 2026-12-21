@@ -166,9 +166,10 @@ _appliedPromotions(List<Lines>? lines) {
           ),
           ...listOfPromotions.map((line) {
             final discountType = line.promotionType ?? '';
+            final isFree = line.isFree ?? false;
             final discountText = _discountText(
                 discountType, line.itemDiscountCents ?? 0,
-                quantity: line.quantity ?? 1, grossCents: line.grossCents);
+                quantity: line.quantity ?? 1, grossCents: line.grossCents, isFree : isFree);
 
             return Row(
               mainAxisAlignment: MainAxisAlignment.start,
@@ -191,6 +192,7 @@ String _discountText(
   int discountCents, {
   int quantity = 1,
   int? grossCents,
+  bool isFree = false,
 }) {
   if (discountType == PromotionType.percentageDiscount.value) {
     if (grossCents == null || grossCents == 0) return "";
@@ -221,7 +223,7 @@ String _discountText(
 
     final percentage = (discountCents / grossCents) * 100;
     return "${percentage.toStringAsFixed(0)}% discount applied";
-  } else if (discountType == PromotionType.buyXGetYFree.value) {
+  } else if (discountType == PromotionType.buyXGetYFree.value && isFree) {
     return "Free Promotion";
   }
 
