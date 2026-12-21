@@ -18,6 +18,7 @@ class FreeItemCard extends StatelessWidget {
   final String supplyCartId;
   final int freeQty;
   final int selectedQty;
+  final int buyQty;
 
   const FreeItemCard(
       {super.key,
@@ -29,7 +30,8 @@ class FreeItemCard extends StatelessWidget {
       required this.supplyVariantId,
       required this.supplyCartId,
       required this.freeQty,
-      required this.selectedQty});
+      required this.selectedQty,
+      required this.buyQty});
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +52,8 @@ class FreeItemCard extends StatelessWidget {
       quantity: freeVariantCount,
     );
     final selectedCount = vm.getFreeItemCount(freeVariantId, productId);
-    final availableStock = variant.availableStock ?? 0;
+    final stock = variant.availableStock ?? 0;
+    final availableStock = stock - buyQty;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -158,11 +161,11 @@ class FreeItemCard extends StatelessWidget {
                       child: Text(
                         (freeQty == selectedCount)
                             ? "Free selection complete"
-                            : "You can still choose ${freeQty - selectedCount}  more free items",
+                            : availableStock == 0 ? "No free stock available": "You can still choose ${freeQty - selectedCount}  more free items",
                         style: TextStyles.medium2(
                             color: (freeQty == selectedCount)
                                 ? AppColors.redColor
-                                : AppColors.greenColor),
+                                : availableStock == 0 ? AppColors.redColor :AppColors.greenColor),
                       ),
                     ),
                   ],

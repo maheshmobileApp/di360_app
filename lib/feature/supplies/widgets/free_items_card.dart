@@ -98,7 +98,6 @@ Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
       final isDifferentProductType =
           promotion?.config?.freeSkuType == "Different product";
 
-
       if (promotion?.type != PromotionType.buyXGetYFree.value) {
         return const SizedBox.shrink();
       }
@@ -142,6 +141,7 @@ Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
           for (final freePromotionItem in freePromotionItems)
             ...?freePromotionItem.supply?.supplyVariants?.map(
               (variant) => FreeItemCard(
+                buyQty: isDifferentProductType ? 0 : quantity,
                 variant: variant,
                 promotion: freePromotionItem,
                 supplyCarts: supplyCarts,
