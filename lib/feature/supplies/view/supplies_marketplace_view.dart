@@ -203,18 +203,30 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
 
                   final cartItem = vm.getCartItemBySupplyId(supplyId);
 
+                  await vm.getSuppliesDetails(context, supplyId);
+                  final promotionId = vm.resolvePromotionId(
+                    variantId,
+                    vm.suppliesDetailsData,
+                    vm.scopedPromotions,
+                  );
+
                   if (cartItem != null) {
                     await vm.increaseQuantityById(
                       context,
                       cartItem.id ?? "",
                       quantity,
                     );
+                    if (promotionId != null &&
+                        promotionId != cartItem.supplyPromotionId) {
+                      await vm.applyPromotion(cartItem.id ?? "", promotionId);
+                    }
                   } else {
                     await vm.addToCart(
                       context,
                       supplyId,
                       variantId,
                       quantity,
+                      promotionId: promotionId,
                     );
                   }
 
