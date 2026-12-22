@@ -72,12 +72,29 @@ class OrderItemCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildDetail(
-                    'Received QTY', item?.sentQuantity.toString() ?? ""),
+                    'Line Total', "AUD${((item?.price) * (item?.quantity)).toString()}"),
               ),
+             
               Expanded(
                 child: _buildDetail(
                     'Back Order QTY', item?.quantity.toString() ?? ""),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+             
+              Expanded(
+                child: _buildDetail(
+                    'Received QTY', item?.sentQuantity != null ? item?.sentQuantity.toString() ?? "" : "-"),
+              ),
+              Expanded(
+                child: _buildDetail(
+                    'Status', item?.status?? ""),
+              ),
+             
             ],
           ),
         ],

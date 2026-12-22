@@ -97,6 +97,20 @@ class MyOrderCard extends StatelessWidget {
     );
   }
 
+  Color _getColor(String text) {
+  if (text == "Existing" || text == "ONLINE" || text == "COMPLETED") {
+    return AppColors.greenColor;
+  } else if (text == "CONFIRMED") {
+    return AppColors.greenColor;
+  } else if (text == "NEW") {
+    return AppColors.blueColor;
+  } else if (text == "CANCELLED") {
+    return AppColors.redColor;
+  } else {
+    return AppColors.primaryColor;
+  }
+}
+
   Widget chipWidget(String text) {
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -104,15 +118,17 @@ class MyOrderCard extends StatelessWidget {
         vertical: 2,
       ),
       decoration: BoxDecoration(
-        color:text == "PENDING" ?AppColors.primaryColor.withOpacity(0.2): AppColors.black.withOpacity(0.2),
+        color:_getColor(text).withOpacity(0.3),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         text,
         style: TextStyles.medium2(
-          color: text == "PENDING" ?AppColors.primaryColor: AppColors.black,
+          color: _getColor(text),
         ),
       ),
     );
   }
 }
+
+

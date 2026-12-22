@@ -1040,7 +1040,12 @@ class SuppliesViewModel extends ChangeNotifier {
           }
       };
       final res = await repo.addOrder(variablesTwo);
-      return res != null;
+      if (res['message'] != null) {
+        scaffoldMessenger(res['message']);
+        return false;
+      } else {
+        return true;
+      }
     } finally {
       Loaders.circularHideLoader(context);
     }

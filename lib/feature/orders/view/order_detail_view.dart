@@ -1,9 +1,10 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
-import 'package:di360_flutter/feature/my_orders/widgets/order_history_card.dart';
+import 'package:di360_flutter/feature/my_orders/widgets/order_notes_card.dart';
 import 'package:di360_flutter/feature/my_orders/widgets/order_item_card.dart';
 import 'package:di360_flutter/feature/orders/model/view_order_res.dart';
 import 'package:di360_flutter/feature/orders/view_model/orders_view_model.dart';
+import 'package:di360_flutter/feature/orders/widgets/order_history_card.dart';
 import 'package:di360_flutter/utils/date_utils.dart';
 import 'package:di360_flutter/widgets/app_bar_widget.dart';
 import 'package:flutter/material.dart';
@@ -31,12 +32,12 @@ class SupplierOrderDetailView extends StatelessWidget {
             const SizedBox(height: 10),
             _orderItems(vm),
             const SizedBox(height: 10),
-            _orderHistory(vm),
+            _orderHistory(data),
             const SizedBox(height: 10),
             /*if (data?.suppliesOrderNotes?.isNotEmpty == true)
               _supplierNotes(data?.suppliesOrderNotes?.first.message ?? ""),
             const SizedBox(height: 10),*/
-            _buttonSection(context, data)
+            //_buttonSection(context, data)
           ],
         ),
       ),
@@ -69,8 +70,11 @@ Widget _orderInformation(SuppliesOrdersByPk? data) {
         _textWidget("Order Date",
             DateFormatUtils.formatDateOnly(data?.createdAt ?? "")),
         _addressCard("DELIVERY ADDRESS", data?.shippingAddress),
-        SizedBox(height: 10,),
-        _businessAddressCard("BUSINESS ADDRESS", data?.dentalPractice)
+        SizedBox(
+          height: 10,
+        ),
+        _businessAddressCard("BUSINESS ADDRESS",
+            data?.dentalPractice ?? data?.dentalProfessional)
       ],
     ),
   );
@@ -127,6 +131,19 @@ Widget _businessAddressCard(String head, DentalPractice? address) {
 }
 
 Widget _orderSummary(SuppliesOrdersByPk? data) {
+  double totalItemsPrice = data?.suppliesOrderItems?.fold<double>(
+        0.0,
+        (sum, item) =>
+            sum +
+            (item.supply?.priceType == "exclusive"
+                    ? (item.supplyVariant?.calculatedPrice ?? 0.0)
+                    : (item.supplyVariant?.sellingPrice ?? 0.0)) *
+                item.quantity,
+      ) ??
+      0.0;
+  double adjustmentPrice =
+      totalItemsPrice - data?.totalAmount + data?.deliveryCharge;
+
   return Container(
     width: double.infinity,
     padding: const EdgeInsets.all(12),
@@ -143,7 +160,9 @@ Widget _orderSummary(SuppliesOrdersByPk? data) {
         Text("Price Breakdown", style: TextStyles.clashSemiBold(fontSize: 14)),
         const SizedBox(height: 4),
         _textWidget("Items subtotal (unit price x quantity)",
-            "AUD ${data?.subTotal?.toStringAsFixed(2) ?? ""}"),
+            "AUD ${totalItemsPrice.toStringAsFixed(2) ?? ""}"),
+        _textWidget("Item price adjustment",
+            "- AUD ${adjustmentPrice.toStringAsFixed(2) ?? ""}"),
         _textWidget("Order discount",
             "AUD ${data?.couponDiscount?.toStringAsFixed(2)}"),
         _textWidget("Shipping charges",
@@ -207,7 +226,7 @@ Widget _orderItems(OrdersViewModel vm) {
   );
 }
 
-Widget _orderHistory(OrdersViewModel vm) {
+Widget _orderHistory(SuppliesOrdersByPk? data) {
   return Container(
     width: double.infinity,
     padding: const EdgeInsets.all(12),
@@ -224,13 +243,9 @@ Widget _orderHistory(OrdersViewModel vm) {
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: vm.viewOrderData?.suppliesOrdersByPk?.suppliesOrderHistory
-                  ?.length ??
-              0,
+          itemCount: data?.suppliesOrderHistory?.length ?? 0,
           itemBuilder: (context, index) {
-            return OrderHistoryCard(
-                item: vm.viewOrderData?.suppliesOrdersByPk
-                    ?.suppliesOrderHistory?[index]);
+            return OrderHistoryCard(item: data?.suppliesOrderHistory?[index]);
           },
         ),
       ],

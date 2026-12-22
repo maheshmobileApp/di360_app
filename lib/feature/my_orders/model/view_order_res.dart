@@ -669,13 +669,15 @@ class SuppliesOrderItems {
 class Supply {
   String? id;
   String? name;
+  String? priceType;
   String? sTypename;
 
-  Supply({this.id, this.name, this.sTypename});
+  Supply({this.id, this.name, this.sTypename, this.priceType});
 
   Supply.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     name = json['name'];
+    priceType = json['price_type'];
     sTypename = json['__typename'];
   }
 
@@ -683,6 +685,7 @@ class Supply {
     final Map<String, dynamic> data = new Map<String, dynamic>();
     data['id'] = this.id;
     data['name'] = this.name;
+    data['price_type'] = this.priceType;
     data['__typename'] = this.sTypename;
     return data;
   }
@@ -700,6 +703,7 @@ class SupplyVariant {
   Null? image;
   String? skuCode;
   dynamic? sellingPrice;
+  dynamic? calculatedPrice;
   Null? stockUnit;
   String? priceUnit;
   bool? makeDefault;
@@ -718,6 +722,7 @@ class SupplyVariant {
       this.image,
       this.skuCode,
       this.sellingPrice,
+      this.calculatedPrice,
       this.stockUnit,
       this.priceUnit,
       this.makeDefault,
@@ -736,6 +741,7 @@ class SupplyVariant {
     image = json['image'];
     skuCode = json['sku_code'];
     sellingPrice = json['selling_price'];
+    calculatedPrice = json['calculated_price'];
     stockUnit = json['stock_unit'];
     priceUnit = json['price_unit'];
     makeDefault = json['make_default'];
@@ -758,6 +764,7 @@ class SupplyVariant {
     data['image'] = this.image;
     data['sku_code'] = this.skuCode;
     data['selling_price'] = this.sellingPrice;
+    data['calculated_price'] = this.calculatedPrice;
     data['stock_unit'] = this.stockUnit;
     data['price_unit'] = this.priceUnit;
     data['make_default'] = this.makeDefault;
@@ -815,11 +822,11 @@ class SuppliesOrderHistory {
   String? id;
   String? eventType;
   String? statusSnapshot;
-  Null? invoiceNumber;
-  Null? postalService;
-  Null? trackingNumber;
-  Null? supplyDispatchId;
-  Null? versionNumber;
+  String? invoiceNumber;
+  String? postalService;
+  String? trackingNumber;
+  String? supplyDispatchId;
+  dynamic? versionNumber;
   String? createdAt;
   String? sTypename;
 

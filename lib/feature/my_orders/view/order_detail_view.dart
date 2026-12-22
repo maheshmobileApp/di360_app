@@ -2,9 +2,10 @@ import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/my_orders/model/view_order_res.dart';
 import 'package:di360_flutter/feature/my_orders/view_model/my_orders_view_model.dart';
-import 'package:di360_flutter/feature/my_orders/widgets/order_history_card.dart';
+import 'package:di360_flutter/feature/my_orders/widgets/order_notes_card.dart';
 import 'package:di360_flutter/feature/my_orders/widgets/order_item_card.dart';
 import 'package:di360_flutter/feature/my_orders/widgets/supplier_details_popup.dart';
+import 'package:di360_flutter/feature/orders/widgets/order_history_card.dart';
 import 'package:di360_flutter/utils/date_utils.dart';
 import 'package:di360_flutter/widgets/app_bar_widget.dart';
 import 'package:flutter/material.dart';
@@ -174,13 +175,13 @@ Widget _orderHistory(MyOrdersViewModel vm) {
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: vm.viewOrderData?.suppliesOrdersByPk?.suppliesOrderNotes
+          itemCount: vm.viewOrderData?.suppliesOrdersByPk?.suppliesOrderHistory
                   ?.length ??
               0,
           itemBuilder: (context, index) {
             return OrderHistoryCard(
                 item: vm.viewOrderData?.suppliesOrdersByPk
-                    ?.suppliesOrderNotes?[index]);
+                    ?.suppliesOrderHistory?[index]);
           },
         ),
       ],
@@ -236,7 +237,7 @@ _buttonSection(BuildContext context,SuppliesOrdersByPk? supplier) {
               );
             }),
             const SizedBox(height: 10),
-            _containerWidget("Download Order Summary", true, () {}),
+            //_containerWidget("Download Order Summary", true, () {}),
           ],
         )
       ],

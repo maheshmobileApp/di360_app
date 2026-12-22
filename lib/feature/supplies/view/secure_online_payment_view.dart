@@ -1,4 +1,5 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
+import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
@@ -87,7 +88,11 @@ class SecureOnlinePaymentView extends StatelessWidget {
     final formattedAmount = 'A\$${totalAmount.toStringAsFixed(2)}';
 
     return Scaffold(
-      appBar: AppbarTitleBackIconWidget(title: 'Secure Payment'),
+      appBar: AppbarTitleBackIconWidget(
+          title: 'Secure Payment',
+          backAction: () {
+            showAlertMessage(context);
+          }),
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
@@ -193,7 +198,7 @@ class SecureOnlinePaymentView extends StatelessWidget {
           children: [
             OutlinedButton(
               onPressed: () async {
-                navigationService.goBack();
+                showAlertMessage(context);
               },
               style: OutlinedButton.styleFrom(
                 foregroundColor: textColor,
@@ -230,4 +235,31 @@ class SecureOnlinePaymentView extends StatelessWidget {
       ),
     );
   }
+}
+
+showAlertMessage(BuildContext context) {
+  return showDialog(
+      context: context,
+      builder: (_) {
+        return AlertDialog(
+            backgroundColor: AppColors.whiteColor,
+            title: Text("Leave Payment ?",
+                style: TextStyles.medium3(color: AppColors.black)),
+            content: Text(
+                "Your payment has not been completed. Are you sure you want to leave this screen? If you leave now, you may need to restart the payment process.",
+                style: TextStyles.medium3(color: AppColors.black)),
+            actions: [
+              TextButton(
+                  onPressed: () async {
+                    navigationService.goBack();
+                    navigationService.goBack();
+                  },
+                  child: Text("Leave", style: TextStyles.medium3())),
+              TextButton(
+                  onPressed: () {
+                    navigationService.goBack();
+                  },
+                  child: Text("Stay", style: TextStyles.medium3())),
+            ]);
+      });
 }

@@ -147,8 +147,9 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                     height: 40,
                                     title: "Proceed",
                                     onPressed: () async {
-                                      Loaders.circularShowLoader(context);
                                       if (vm.isSupplierSelected(supplier.key)) {
+                                        Loaders.circularShowLoader(context);
+
                                         final supplierId =
                                             vm.resolveSupplierIdForGroup(
                                                 supplier.key);

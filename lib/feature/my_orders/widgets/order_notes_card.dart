@@ -2,10 +2,10 @@ import 'package:di360_flutter/feature/my_orders/model/view_order_res.dart';
 import 'package:di360_flutter/utils/date_utils.dart';
 import 'package:flutter/material.dart';
 
-class OrderHistoryCard extends StatelessWidget {
+class OrderNotesCard extends StatelessWidget {
   final SuppliesOrderNotes? item;
 
-  OrderHistoryCard({
+  OrderNotesCard({
     super.key,
     required this.item,
   });

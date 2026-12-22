@@ -54,8 +54,8 @@ class SuppliesOrdersByPk {
   DentalPractice? dentalProfessional;
   ShippingAddress? shippingAddress;
   List<SuppliesOrderItems>? suppliesOrderItems;
-  List<Null>? supplyDispatch;
-  List<Null>? suppliesOrderHistory;
+  List<SupplyDispatch>? supplyDispatch;
+  List<SuppliesOrderHistory>? suppliesOrderHistory;
   String? sTypename;
 
   SuppliesOrdersByPk(
@@ -105,6 +105,18 @@ class SuppliesOrdersByPk {
         suppliesOrderItems!.add(new SuppliesOrderItems.fromJson(v));
       });
     }
+    if (json['supply_dispatch'] != null) {
+      supplyDispatch = <SupplyDispatch>[];
+      json['supply_dispatch'].forEach((v) {
+        supplyDispatch!.add(new SupplyDispatch.fromJson(v));
+      });
+    }
+    if (json['supplies_order_history'] != null) {
+      suppliesOrderHistory = <SuppliesOrderHistory>[];
+      json['supplies_order_history'].forEach((v) {
+        suppliesOrderHistory!.add(new SuppliesOrderHistory.fromJson(v));
+      });
+    }
     
     sTypename = json['__typename'];
   }
@@ -134,6 +146,14 @@ class SuppliesOrdersByPk {
     if (this.suppliesOrderItems != null) {
       data['supplies_order_items'] =
           this.suppliesOrderItems!.map((v) => v.toJson()).toList();
+    }
+     if (this.supplyDispatch != null) {
+      data['supply_dispatch'] =
+          this.supplyDispatch!.map((v) => v.toJson()).toList();
+    }
+    if (this.suppliesOrderHistory != null) {
+      data['supplies_order_history'] =
+          this.suppliesOrderHistory!.map((v) => v.toJson()).toList();
     }
    
     data['__typename'] = this.sTypename;
@@ -194,6 +214,117 @@ class DentalPractice {
   }
 }
 
+
+class SupplyDispatchItems {
+  String? id;
+  String? suppliesOrderItemId;
+  dynamic? dispatchQuantity;
+  dynamic? price;
+  String? status;
+  String? sTypename;
+
+  SupplyDispatchItems(
+      {this.id,
+      this.suppliesOrderItemId,
+      this.dispatchQuantity,
+      this.price,
+      this.status,
+      this.sTypename});
+
+  SupplyDispatchItems.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    suppliesOrderItemId = json['supplies_order_item_id'];
+    dispatchQuantity = json['dispatch_quantity'];
+    price = json['price'];
+    status = json['status'];
+    sTypename = json['__typename'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['id'] = this.id;
+    data['supplies_order_item_id'] = this.suppliesOrderItemId;
+    data['dispatch_quantity'] = this.dispatchQuantity;
+    data['price'] = this.price;
+    data['status'] = this.status;
+    data['__typename'] = this.sTypename;
+    return data;
+  }
+}
+
+class SupplyDispatch {
+  String? id;
+  Null? dispatchNumber;
+  Null? invoiceNumber;
+  Null? postalService;
+  Null? trackingNumber;
+  Null? dispatchNotes;
+  Null? invoiceFile;
+  String? status;
+  String? dispatchDate;
+  String? createdAt;
+  String? updatedAt;
+  List<SupplyDispatchItems>? supplyDispatchItems;
+  String? sTypename;
+
+  SupplyDispatch(
+      {this.id,
+      this.dispatchNumber,
+      this.invoiceNumber,
+      this.postalService,
+      this.trackingNumber,
+      this.dispatchNotes,
+      this.invoiceFile,
+      this.status,
+      this.dispatchDate,
+      this.createdAt,
+      this.updatedAt,
+      this.supplyDispatchItems,
+      this.sTypename});
+
+  SupplyDispatch.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    dispatchNumber = json['dispatch_number'];
+    invoiceNumber = json['invoice_number'];
+    postalService = json['postal_service'];
+    trackingNumber = json['tracking_number'];
+    dispatchNotes = json['dispatch_notes'];
+    invoiceFile = json['invoice_file'];
+    status = json['status'];
+    dispatchDate = json['dispatch_date'];
+    createdAt = json['created_at'];
+    updatedAt = json['updated_at'];
+    if (json['supply_dispatch_items'] != null) {
+      supplyDispatchItems = <SupplyDispatchItems>[];
+      json['supply_dispatch_items'].forEach((v) {
+        supplyDispatchItems!.add(new SupplyDispatchItems.fromJson(v));
+      });
+    }
+    sTypename = json['__typename'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['id'] = this.id;
+    data['dispatch_number'] = this.dispatchNumber;
+    data['invoice_number'] = this.invoiceNumber;
+    data['postal_service'] = this.postalService;
+    data['tracking_number'] = this.trackingNumber;
+    data['dispatch_notes'] = this.dispatchNotes;
+    data['invoice_file'] = this.invoiceFile;
+    data['status'] = this.status;
+    data['dispatch_date'] = this.dispatchDate;
+    data['created_at'] = this.createdAt;
+    data['updated_at'] = this.updatedAt;
+    if (this.supplyDispatchItems != null) {
+      data['supply_dispatch_items'] =
+          this.supplyDispatchItems!.map((v) => v.toJson()).toList();
+    }
+    data['__typename'] = this.sTypename;
+    return data;
+  }
+}
+
 class ShippingAddress {
   String? id;
   String? city;
@@ -203,8 +334,8 @@ class ShippingAddress {
   String? line2;
   String? country;
   String? landmark;
-  double? latitude;
-  double? longitude;
+  dynamic? latitude;
+  dynamic? longitude;
   String? sTypename;
   String? createdAt;
   String? shortName;
@@ -212,8 +343,8 @@ class ShippingAddress {
   String? postalCode;
   bool? makeDefault;
   String? googlePlaceId;
-  Null? otherTypeName;
-  Null? dentalProfessionalId;
+  String? otherTypeName;
+  String? dentalProfessionalId;
 
   ShippingAddress(
       {this.id,
