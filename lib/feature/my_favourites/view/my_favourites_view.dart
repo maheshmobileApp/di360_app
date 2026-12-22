@@ -80,19 +80,19 @@ class _MyFavouritesViewState extends State<MyFavouritesView> {
             Row(
               children: [
                 GestureDetector(
-                    onTap: () async {
-                      navigationService.navigateTo(RouteList.favouriteFilterView);
-                    },
-                    child:
-                        SvgPicture.asset(ImageConst.filter, color: AppColors.black),
-                  ),
-                  if (vm.isFilterApplied)
-                GestureDetector(
-                    onTap: () async {
-                      await vm.clearFilters();
-                      vm.getSupplyFavourites(context);
-                    },
-                    child: Icon(Icons.close, color: AppColors.black))
+                  onTap: () async {
+                    navigationService.navigateTo(RouteList.favouriteFilterView);
+                  },
+                  child: SvgPicture.asset(ImageConst.filter,
+                      color: AppColors.black),
+                ),
+                if (vm.isFilterApplied)
+                  GestureDetector(
+                      onTap: () async {
+                        await vm.clearFilters();
+                        vm.getSupplyFavourites(context);
+                      },
+                      child: Icon(Icons.close, color: AppColors.black))
               ],
             ),
             IconButton(

@@ -255,21 +255,23 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                           ? "Pay Securely Online"
                           : "Submit Order Request",
                       onPressed: () async {
-                        if (vm.paymentMode == "online") {
-                          await vm.onlinePayment(context);
-                        } else {
-                          if (vm.checkAddressDetails()) if (vm
-                              .checkPaymentDetails()) {
-                            if (vm.accountPayType == "yes")
-                              await vm.addSupplierAccount(context);
-                            if (vm.accountPayType == "no")
-                              await vm.addSupplierAccountRequest(context);
-                            final orderCreated = await vm.addOrder(context);
-                            if (orderCreated && context.mounted) {
-                              showOrderSuccessPopup(context, vm);
+                        if (vm.checkoutResponse?.totalCents != null) {
+                          if (vm.paymentMode == "online") {
+                            await vm.onlinePayment(context);
+                          } else {
+                            if (vm.checkAddressDetails()) if (vm
+                                .checkPaymentDetails()) {
+                              if (vm.accountPayType == "yes")
+                                await vm.addSupplierAccount(context);
+                              if (vm.accountPayType == "no")
+                                await vm.addSupplierAccountRequest(context);
+                              final orderCreated = await vm.addOrder(context);
+                              if (orderCreated && context.mounted) {
+                                showOrderSuccessPopup(context, vm);
+                              }
                             }
                           }
-                        }
+                        } else {}
                       }),
                   SizedBox(
                     height: 10,
@@ -289,106 +291,108 @@ void showOrderSuccessPopup(BuildContext context, SuppliesViewModel vm) {
     barrierDismissible: false,
     barrierColor: Colors.black.withOpacity(0.35),
     builder: (context) {
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(24, 35, 24, 40),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.20),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Success Icon
-                  Container(
-                    height: 95,
-                    width: 95,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFFCE2D5),
-                        width: 6,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.check,
-                      size: 58,
-                      color: Color(0xFFED6A2C),
-                    ),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // Title
-                  const Text(
-                    "Order placed successfully !",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF222222),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Subtitle
-                  const Text(
-                    "You can Track Order on My Orders",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Color(0xFFB5B5BE),
-                    ),
-                  ),
-
-                  const SizedBox(height: 25),
-
-                  // Continue Shopping Button
-                  SizedBox(
-                    height: 50,
-                    width: 240,
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        navigationService.pushNamedAndRemoveUntil(
-                          RouteList.suppliesMarketPlace,
-                        );
-                        await vm.getSuppliesCart(context);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFED6A00),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
+      return PopScope(
+        canPop: false,
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 40),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(24, 35, 24, 40),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.20),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Success Icon
+                    Container(
+                      height: 95,
+                      width: 95,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFFCE2D5),
+                          width: 6,
                         ),
                       ),
-                      child: const Text(
-                        "Continue Shopping",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
+                      child: const Icon(
+                        Icons.check,
+                        size: 58,
+                        color: Color(0xFFED6A2C),
+                      ),
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // Title
+                    const Text(
+                      "Order placed successfully !",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF222222),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Subtitle
+                    const Text(
+                      "You can Track Order on My Orders",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Color(0xFFB5B5BE),
+                      ),
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    // Continue Shopping Button
+                    SizedBox(
+                      height: 50,
+                      width: 240,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          navigationService.pushNamedAndRemoveUntil(
+                            RouteList.suppliesMarketPlace,
+                          );
+                          await vm.getSuppliesCart(context);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFED6A00),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                        ),
+                        child: const Text(
+                          "Continue Shopping",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
 
-              // Close Button
-              /*Positioned(
+                // Close Button
+                /*Positioned(
                 right: -5,
                 top: -12,
                 child: IconButton(
@@ -405,7 +409,8 @@ void showOrderSuccessPopup(BuildContext context, SuppliesViewModel vm) {
                   ),
                 ),
               ),*/
-            ],
+              ],
+            ),
           ),
         ),
       );
