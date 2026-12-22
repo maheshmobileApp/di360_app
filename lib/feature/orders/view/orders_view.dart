@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/image_const.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
+import 'package:di360_flutter/feature/my_orders/view_model/my_orders_view_model.dart';
 import 'package:di360_flutter/feature/orders/view_model/orders_view_model.dart';
 import 'package:di360_flutter/feature/orders/widgets/order_card.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
@@ -53,6 +54,7 @@ class _OrdersViewState extends State<OrdersView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<OrdersViewModel>();
+    final myOrdersvm = context.watch<MyOrdersViewModel>();
     final orders = vm.suppliesOrdersData?.suppliesOrders ?? [];
 
     return Scaffold(
@@ -105,7 +107,9 @@ class _OrdersViewState extends State<OrdersView> {
                     switch (value) {
                       case "view":
                         await vm.viewOrderDetail(context, item.id ?? "");
-                        navigationService.navigateTo(RouteList.supplierOrderDetailView);
+                        await myOrdersvm.orderHistory(context, item.id ?? "");
+                        navigationService
+                            .navigateTo(RouteList.supplierOrderDetailView);
                         break;
                     }
                   },

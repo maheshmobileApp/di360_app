@@ -106,6 +106,7 @@ class _MyOrdersViewState extends State<MyOrdersView> {
                     switch (value) {
                       case "view":
                         await vm.viewOrder(context, item.id ?? "");
+                        await vm.orderHistory(context, item?.id ?? "");
                         navigationService.navigateTo(RouteList.orderDetailView);
                         break;
                     }

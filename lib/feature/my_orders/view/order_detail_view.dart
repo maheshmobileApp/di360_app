@@ -63,12 +63,13 @@ Widget _orderInformation(SuppliesOrdersByPk? data) {
         const SizedBox(height: 10),
         _textWidget("Supplier Name", data?.supplier?.businessName ?? ""),
         _textWidget("Contact Person", data?.supplier?.name ?? ""),
-        _textWidget("Last Updated", DateFormatUtils.formatDate(data?.updatedAt ?? "")),
         _textWidget(
-            "Buyer / Clinic Name", data?.dentalPractice?.name ??  data?.dentalProfessional?.name ?? "" ),
+            "Last Updated", DateFormatUtils.formatDate(data?.updatedAt ?? "")),
+        _textWidget("Buyer / Clinic Name",
+            data?.dentalPractice?.name ?? data?.dentalProfessional?.name ?? ""),
         _textWidget("Shipping Method", "-"),
-        _textWidget("Order Date",
-            DateFormatUtils.formatDate(data?.createdAt ?? "")),
+        _textWidget(
+            "Order Date", DateFormatUtils.formatDate(data?.createdAt ?? "")),
         _textWidget("Delivery Address",
             "${data?.billingAddress?.line1}${data?.billingAddress?.city}${data?.billingAddress?.state}${data?.billingAddress?.postalCode}"),
         _textWidget("Order Reference", data?.orderNumber.toString() ?? ""),
@@ -175,13 +176,10 @@ Widget _orderHistory(MyOrdersViewModel vm) {
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: vm.viewOrderData?.suppliesOrdersByPk?.suppliesOrderHistory
-                  ?.length ??
-              0,
+          itemCount: vm.orderHistoryRes?.rows?.length ?? 0,
           itemBuilder: (context, index) {
             return OrderHistoryCard(
-                item: vm.viewOrderData?.suppliesOrdersByPk
-                    ?.suppliesOrderHistory?[index]);
+                item: vm.orderHistoryRes?.rows?[index]);
           },
         ),
       ],
@@ -211,7 +209,7 @@ Widget _supplierNotes(String notes) {
   );
 }
 
-_buttonSection(BuildContext context,SuppliesOrdersByPk? supplier) {
+_buttonSection(BuildContext context, SuppliesOrdersByPk? supplier) {
   return Container(
     width: double.infinity,
     padding: const EdgeInsets.all(12),

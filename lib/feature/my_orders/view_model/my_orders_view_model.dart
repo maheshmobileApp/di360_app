@@ -1,5 +1,6 @@
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
 import 'package:di360_flutter/data/local_storage.dart';
+import 'package:di360_flutter/feature/my_orders/model/order_history.dart';
 import 'package:di360_flutter/feature/my_orders/model/supplies_orders_res.dart';
 import 'package:di360_flutter/feature/my_orders/model/get_all_dental_suppliers_res.dart';
 import 'package:di360_flutter/feature/my_orders/model/view_order_res.dart';
@@ -142,6 +143,7 @@ class MyOrdersViewModel extends ChangeNotifier {
 
   AllDentalSuppliersData? suppliersData;
   ViewOrderData? viewOrderData;
+  OrderHistoryRes? orderHistoryRes;
 
   Future<void> getAllDentalSuppliers(BuildContext context) async {
     Loaders.circularShowLoader(context);
@@ -159,6 +161,15 @@ class MyOrdersViewModel extends ChangeNotifier {
 
     final res = await repo.viewOrder(variables);
     viewOrderData = res;
+    Loaders.circularHideLoader(context);
+    notifyListeners();
+  }
+
+  Future<void> orderHistory(BuildContext context, String orderId) async {
+    Loaders.circularShowLoader(context);
+
+    final res = await repo.orderHistory(orderId);
+    orderHistoryRes = res;
     Loaders.circularHideLoader(context);
     notifyListeners();
   }

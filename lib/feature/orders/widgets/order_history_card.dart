@@ -1,11 +1,11 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
-import 'package:di360_flutter/feature/my_orders/model/view_order_res.dart';
+import 'package:di360_flutter/feature/my_orders/model/order_history.dart';
 import 'package:di360_flutter/utils/date_utils.dart';
 import 'package:flutter/material.dart';
 
 class OrderHistoryCard extends StatelessWidget {
-  final SuppliesOrderHistory? item;
+  final Rows? item;
 
   OrderHistoryCard({
     super.key,
@@ -78,13 +78,13 @@ class OrderHistoryCard extends StatelessWidget {
               Expanded(
                 child: _buildDetail(
                     'Sent QTY',
-                    item?.versionNumber != null
-                        ? item?.versionNumber.toString() ?? ""
+                    item?.sentQuantity != null
+                        ? item?.sentQuantity.toString() ?? ""
                         : "-"),
               ),
               Expanded(
                 child:
-                    _buildDetail('Status', _statusText(item?.eventType ?? ""), chip: true),
+                    _buildDetail('Status', item?.statusLabel ?? "", chip: true),
               ),
             ],
           ),
@@ -95,7 +95,7 @@ class OrderHistoryCard extends StatelessWidget {
               Expanded(
                 child: Container(
                     child: _buildDetail(
-                        'Activity', _activityText(item?.eventType ?? ""))),
+                        'Activity', item?.activityLabel ?? "")),
               ),
             ],
           ),
@@ -160,9 +160,9 @@ class OrderHistoryCard extends StatelessWidget {
       return AppColors.greenColor;
     } else if (text == "NEW") {
       return AppColors.blueColor;
-    } else if (text == "CANCELLED") {
+    } else if (text == "CANCELLED" || text == "Deleted") {
       return AppColors.redColor;
-    } else if (text == "Completed") {
+    } else if (text == "Completed" || text == "Confirmed" || text == "Approved") {
       return AppColors.greenColor;
     }else {
       return AppColors.primaryColor;

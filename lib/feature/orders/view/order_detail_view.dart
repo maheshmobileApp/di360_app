@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
-import 'package:di360_flutter/feature/my_orders/widgets/order_notes_card.dart';
+import 'package:di360_flutter/feature/my_orders/model/order_history.dart';
+import 'package:di360_flutter/feature/my_orders/view_model/my_orders_view_model.dart';
 import 'package:di360_flutter/feature/my_orders/widgets/order_item_card.dart';
 import 'package:di360_flutter/feature/orders/model/view_order_res.dart';
 import 'package:di360_flutter/feature/orders/view_model/orders_view_model.dart';
@@ -14,7 +15,11 @@ class SupplierOrderDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<OrdersViewModel>();
+    final myOrdersvm = context.watch<MyOrdersViewModel>();
+
     final data = vm.viewOrderData?.suppliesOrdersByPk;
+    final history = myOrdersvm.orderHistoryRes?.rows;
+
     return Scaffold(
       appBar: AppBarWidget(
         title: "View Order",
@@ -32,7 +37,7 @@ class SupplierOrderDetailView extends StatelessWidget {
             const SizedBox(height: 10),
             _orderItems(vm),
             const SizedBox(height: 10),
-            _orderHistory(data),
+            _orderHistory(history),
             const SizedBox(height: 10),
             /*if (data?.suppliesOrderNotes?.isNotEmpty == true)
               _supplierNotes(data?.suppliesOrderNotes?.first.message ?? ""),
@@ -226,7 +231,7 @@ Widget _orderItems(OrdersViewModel vm) {
   );
 }
 
-Widget _orderHistory(SuppliesOrdersByPk? data) {
+Widget _orderHistory(List<Rows>? history) {
   return Container(
     width: double.infinity,
     padding: const EdgeInsets.all(12),
@@ -243,9 +248,9 @@ Widget _orderHistory(SuppliesOrdersByPk? data) {
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: data?.suppliesOrderHistory?.length ?? 0,
+          itemCount: history?.length ?? 0,
           itemBuilder: (context, index) {
-            return OrderHistoryCard(item: data?.suppliesOrderHistory?[index]);
+            return OrderHistoryCard(item: history?[index]);
           },
         ),
       ],
