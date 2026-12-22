@@ -136,7 +136,8 @@ class ProductDetailCardOne extends StatelessWidget {
                       suppliesDetails
                               ?.supplyVariants?.firstOrNull?.availableStock ??
                           0,
-                      vm.getQuantity(suppliesDetails?.id ?? "")),
+                      vm.getQuantity(suppliesDetails?.id ?? ""),
+                      context),
                   SizedBox(height: 8),
                   AppButton(
                     height: 40,
@@ -198,8 +199,10 @@ class ProductDetailCardOne extends StatelessWidget {
                               EdgeInsets.symmetric(horizontal: 0, vertical: 0),
                           title: "Add to Wishlist",
                           fontSize: 12,
-                          prefixIcon: vm.checkFavouriteKey(suppliesDetails?.id ?? "")
-                                  ? Icons.favorite:  Icons.favorite_outline,
+                          prefixIcon:
+                              vm.checkFavouriteKey(suppliesDetails?.id ?? "")
+                                  ? Icons.favorite
+                                  : Icons.favorite_outline,
                           backgroundColor: Colors.white,
                           borderColor:
                               vm.checkFavouriteKey(suppliesDetails?.id ?? "")
@@ -454,19 +457,24 @@ _iconWithText(IconData icon, String text) {
   );
 }
 
-_quantityCard(SuppliesViewModel vm, String supplyId, int stock, int addQty) {
+_quantityCard(SuppliesViewModel vm, String supplyId, int stock, int addQty,
+    BuildContext context) {
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text("Quantity", style: TextStyles.medium2(color: Colors.grey.shade700)),
     const SizedBox(height: 4),
     QuantityStepper(
       width: 120,
       quantity: vm.getQuantity(supplyId),
-      onIncrease: () {
-        if (stock <= addQty) {
-          scaffoldMessenger("No stock available for this product");
-          return;
+      onIncrease: () async {
+        await vm.getSuppliesCart(context);
+
+        final cartItem = vm.getCartItemBySupplyId(supplyId);
+        final itemCount = cartItem?.quantity ?? 0;
+        if (itemCount + addQty < stock) {
+          vm.increaseQuantity(supplyId);
+        } else {
+          scaffoldMessenger("No stock available");
         }
-        vm.increaseQuantity(supplyId);
       },
       onDecrease: () {
         vm.decreaseQuantity(supplyId);
@@ -806,7 +814,9 @@ String _offerTextForCard(String type, bool offerApplied, int quantity,
       tiers.where((tier) => (tier.buyQty ?? 0) <= addQty).fold<Tiers?>(
             null,
             (best, tier) =>
-                best == null || (tier.buyQty ?? 0) > (best.buyQty ??0) ? tier : best,
+                best == null || (tier.buyQty ?? 0) > (best.buyQty ?? 0)
+                    ? tier
+                    : best,
           );
   final lowestBuyXGetYFreeTier = tiers.isNotEmpty
       ? tiers.reduce((a, b) => (a.buyQty ?? 0) < (b.buyQty ?? 0) ? a : b)

@@ -48,7 +48,7 @@ class SupplyEnquiriesByPk {
   SupplyVariant? supplyVariant;
   String? message;
   List<dynamic>? attachments;
-  Null? reply;
+  String? reply;
   Null? replyAttachments;
   String? type;
   String? dentalSupplierId;

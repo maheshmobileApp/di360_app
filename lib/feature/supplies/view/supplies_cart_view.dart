@@ -252,9 +252,15 @@ class _SuppliesCartViewState extends State<SuppliesCartView> {
                                       context, item.id ?? "");
                                 },
                                 onIncrease: () async {
-                                  if ((item?.supplyVariant?.availableStock ??
-                                          0) !=
-                                      (item.quantity ?? 0)) {
+                                  await vm.getSuppliesCart(context);
+
+                                  final cartItem =
+                                      vm.getCartItemBySupplyId(item.id ?? "");
+                                  final itemCount = cartItem?.quantity ?? 0;
+                                  final stock =
+                                      item.supplyVariant?.availableStock ?? 0;
+                                  final addQty = item.quantity ?? 0;
+                                  if (itemCount + addQty < stock) {
                                     await vm.increaseQuantityById(
                                         context, item.id ?? "", 1);
                                   } else {

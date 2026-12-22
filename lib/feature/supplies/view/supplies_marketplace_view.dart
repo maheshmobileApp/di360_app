@@ -55,7 +55,8 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
     final vm = context.watch<SuppliesViewModel>();
 
     final supplies = vm.supplyData?.supplies ?? [];
-    final getAllPromotions = vm.getPromotionsForScopedPromotionsData?.supplyPromotions ?? [];
+    final getAllPromotions =
+        vm.getPromotionsForScopedPromotionsData?.supplyPromotions ?? [];
 
     return Scaffold(
       backgroundColor: AppColors.whiteColor,
@@ -146,7 +147,7 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
             return ProductCard(
                 supply: supply,
                 promotion: supply.supplyPromotionItems ?? [],
-                getAllPromotions:getAllPromotions,
+                getAllPromotions: getAllPromotions,
                 variantIds:
                     supply.supplyVariants?.map((a) => a.id).toList() ?? [],
                 product: Product(
@@ -182,10 +183,15 @@ class _SuppliesMarketplaceViewState extends State<SuppliesMarketplaceView> {
                           supply.supplyVariants?.first.id ?? "", context);
                 },
                 isFavourited: vm.checkFavouriteKey(supply.id ?? ""),
-                onIncrease: () {
-                  if ((supply.supplyVariants?.firstOrNull?.availableStock ??
-                          0) !=
-                      vm.getQuantity(supply.id ?? "")) {
+                onIncrease: () async {
+                  await vm.getSuppliesCart(context);
+
+                  final cartItem = vm.getCartItemBySupplyId(supply.id ?? "");
+                  final itemCount = cartItem?.quantity ?? 0;
+                  final stock =
+                      supply.supplyVariants?.firstOrNull?.availableStock ?? 0;
+                  final addQty = vm.getQuantity(supply.id ?? "");
+                  if (itemCount + addQty < stock) {
                     vm.increaseQuantity(supply.id ?? "");
                   } else {
                     scaffoldMessenger("No stock available");

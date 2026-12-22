@@ -43,8 +43,8 @@ class OrderFilterView extends StatelessWidget {
                   _buyerNames(vm),
                   SizedBox(height: 16),
                   DateRangeField(
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime(2030),
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2500),
                     onChanged: (range) {
                       if (range != null) {
                         print('Start: ${range.start}');

@@ -308,7 +308,7 @@ class _VariantCard extends StatelessWidget {
                     "Total",
                     "\$ ${((offerEligiable ? offerPrice : price) * vm.getQuantity(variantId)).toStringAsFixed(2)}",
                   ),
-                  _quantityCard(vm, variant),
+                  _quantityCard(vm, variant, context),
                 ],
               ),
             ),
@@ -489,18 +489,22 @@ _totalWidget(String total, VoidCallback onTap) {
   );
 }
 
-_quantityCard(SuppliesViewModel vm, SupplyVariants variant) {
+_quantityCard(SuppliesViewModel vm, SupplyVariants variant, BuildContext context) {
   final supplyId = variant.id ?? "";
   final stock = variant.availableStock ?? 0;
-  final getCount = vm.getQuantity(supplyId);
+  final addQty = vm.getQuantity(supplyId);
   return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text("Quantity", style: TextStyles.medium2(color: Colors.grey.shade700)),
     const SizedBox(width: 10),
     QuantityStepper(
       width: 120,
       quantity: vm.getQuantity(supplyId),
-      onIncrease: () {
-        if (stock <= getCount) {
+      onIncrease: () async {
+         await vm.getSuppliesCart(context);
+
+                  final cartItem = vm.getCartItemBySupplyId(supplyId);
+                  final itemCount = cartItem?.quantity ?? 0;
+        if (itemCount + addQty < stock) {
           scaffoldMessenger("No stock available");
           return;
         }

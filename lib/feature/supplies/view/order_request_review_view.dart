@@ -2,7 +2,6 @@ import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/feature/supplies/model/get_promotions_for_scoped_promotions.dart';
-import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/delivery_and_notes_card.dart';
@@ -189,10 +188,18 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                                           );
                                         },
                                         onIncrease: () async {
-                                          if ((item.supplyVariant
-                                                      ?.availableStock ??
-                                                  0) !=
-                                              (item.quantity ?? 0)) {
+                                          await vm.getSuppliesCart(context);
+
+                                          final cartItem =
+                                              vm.getCartItemBySupplyId(
+                                                  item.id ?? "");
+                                          final itemCount =
+                                              cartItem?.quantity ?? 0;
+                                          final stock = item.supplyVariant
+                                                  ?.availableStock ??
+                                              0;
+                                          final addQty = item.quantity ?? 0;
+                                          if (itemCount + addQty < stock) {
                                             await vm.increaseQuantityById(
                                               context,
                                               item.id ?? "",

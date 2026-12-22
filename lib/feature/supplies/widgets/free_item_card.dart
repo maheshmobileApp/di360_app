@@ -53,7 +53,7 @@ class FreeItemCard extends StatelessWidget {
     );
     final selectedCount = vm.getFreeItemCount(freeVariantId, productId);
     final stock = variant.availableStock ?? 0;
-    final availableStock = stock - buyQty;
+    final availableStock = (stock - buyQty) < 0 ? 0 : (stock - buyQty);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

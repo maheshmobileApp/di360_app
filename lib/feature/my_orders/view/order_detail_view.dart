@@ -2,7 +2,6 @@ import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/my_orders/model/view_order_res.dart';
 import 'package:di360_flutter/feature/my_orders/view_model/my_orders_view_model.dart';
-import 'package:di360_flutter/feature/my_orders/widgets/order_notes_card.dart';
 import 'package:di360_flutter/feature/my_orders/widgets/order_item_card.dart';
 import 'package:di360_flutter/feature/my_orders/widgets/supplier_details_popup.dart';
 import 'package:di360_flutter/feature/orders/widgets/order_history_card.dart';
@@ -79,6 +78,18 @@ Widget _orderInformation(SuppliesOrdersByPk? data) {
 }
 
 Widget _orderSummary(SuppliesOrdersByPk? data) {
+  double totalItemsPrice = data?.suppliesOrderItems?.fold<double>(
+        0.0,
+        (sum, item) =>
+            sum +
+            (item.supply?.priceType == "exclusive"
+                    ? (item.supplyVariant?.calculatedPrice ?? 0.0)
+                    : (item.supplyVariant?.sellingPrice ?? 0.0)) *
+                item.quantity,
+      ) ??
+      0.0;
+  double adjustmentPrice =
+      totalItemsPrice - data?.totalAmount + data?.deliveryCharge;
   return Container(
     width: double.infinity,
     padding: const EdgeInsets.all(12),
@@ -95,7 +106,9 @@ Widget _orderSummary(SuppliesOrdersByPk? data) {
         Text("Price Breakdown", style: TextStyles.clashSemiBold(fontSize: 14)),
         const SizedBox(height: 4),
         _textWidget("Items subtotal (unit price x quantity)",
-            "AUD ${data?.subTotal.toStringAsFixed(2) ?? ""}"),
+            "AUD ${totalItemsPrice.toStringAsFixed(2) ?? ""}"),
+        _textWidget("Item price adjustment",
+            "- AUD ${adjustmentPrice.toStringAsFixed(2) ?? ""}"),
         _textWidget(
             "Order discount", "AUD ${data?.couponDiscount.toStringAsFixed(2)}"),
         _textWidget("Shipping charges",
