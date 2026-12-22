@@ -6,19 +6,66 @@ import 'package:di360_flutter/feature/my_favourites/view_model/my_favourites_vie
 import 'package:di360_flutter/feature/my_favourites/widgets/favourite_card.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
-import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 
-class MyFavouritesView extends StatelessWidget {
+class MyFavouritesView extends StatefulWidget {
   const MyFavouritesView({super.key});
+
+  @override
+  State<MyFavouritesView> createState() => _MyFavouritesViewState();
+}
+
+class _MyFavouritesViewState extends State<MyFavouritesView> {
+  final ScrollController _scrollController = ScrollController();
+  late final MyFavouritesViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = context.read<MyFavouritesViewModel>();
+    _viewModel.addListener(_onFavouritesChanged);
+    _scrollController.addListener(_onScroll);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_viewModel.supplyFavouritesData == null) {
+        _viewModel.getSupplyFavourites(context);
+      } else {
+        _onScroll();
+      }
+    });
+  }
+
+  void _onFavouritesChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onScroll();
+    });
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    if (_scrollController.position.extentAfter <= 200 &&
+        _viewModel.hasMoreData &&
+        !_viewModel.isLoading &&
+        !_viewModel.isLoadingMore) {
+      _viewModel.getSupplyFavourites(context, isLoadMore: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _viewModel.removeListener(_onFavouritesChanged);
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = Provider.of<MyFavouritesViewModel>(context);
     final supVM = context.watch<SuppliesViewModel>();
-    final favourites = vm.supplyFavouritesData?.supplyFavorites;
+    final favourites = vm.supplyFavouritesData?.supplyFavorites ?? [];
 
     return Scaffold(
       backgroundColor: AppColors.whiteColor,
@@ -82,23 +129,34 @@ class MyFavouritesView extends StatelessWidget {
             "My Favourites",
             style: TextStyles.bold3(),
           )),
-      body: favourites?.length == 0
-          ? Center(child: Text("No Favourites"))
+      body: favourites.isEmpty
+          ? Center(
+              child: vm.isLoading
+                  ? const CircularProgressIndicator()
+                  : const Text("No Favourites"),
+            )
           : ListView.builder(
+              controller: _scrollController,
               padding: const EdgeInsets.all(8),
-              itemCount: favourites?.length,
+              itemCount: favourites.length + (vm.isLoadingMore ? 1 : 0),
               itemBuilder: (context, index) {
-                final item = favourites?[index];
+                if (index == favourites.length) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                final item = favourites[index];
 
                 return FavouriteCard(
                   isSelected: false,
                   productId: '',
-                  productName: item?.supply?.name ?? "",
-                  companyName: item?.supply?.dentalSupplier?.businessName ?? "",
-                  addedOn: item?.updatedAt ?? "",
-                  availability: item?.supplyVariant?.availableStock ?? 0,
+                  productName: item.supply?.name ?? "",
+                  companyName: item.supply?.dentalSupplier?.businessName ?? "",
+                  addedOn: item.updatedAt ?? "",
+                  availability: item.supplyVariant?.availableStock ?? 0,
                   price: '',
-                  quantity: vm.quantityFor(item?.supply?.id ?? ''),
+                  quantity: vm.quantityFor(item.supply?.id ?? ''),
                   onDecrease: () {
                     //vm.decreaseQuantity(item?.supply?.id ?? '');
                   },
@@ -106,10 +164,10 @@ class MyFavouritesView extends StatelessWidget {
                     //vm.increaseQuantity(item?.supply?.id ?? '');
                   },
                   onFavourite: () {
-                    vm.deleteFavourite(context, item?.supply?.id ?? '',
-                        item?.supplyVariant?.id ?? "");
+                    vm.deleteFavourite(context, item.supply?.id ?? '',
+                        item.supplyVariant?.id ?? "");
                   },
-                  imageUrl: item?.supply?.image?.first.url ?? "",
+                  imageUrl: item.supply?.image?.first.url ?? "",
                   onCartTap: () async {
                     /*if ((item?.supplyVariant?.availableStock ?? 0) > 0) {
                       final supplyId = item?.supply?.id ?? "";

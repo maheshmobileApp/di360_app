@@ -7,7 +7,13 @@ import 'package:flutter/material.dart';
 class MyFavouritesViewModel extends ChangeNotifier {
   final MyFavouritesRepoImpl repo = MyFavouritesRepoImpl();
 
+  static const int _favouritesLimit = 10;
+
   SupplyFavouritesData? supplyFavouritesData;
+  int _favouritesOffset = 0;
+  bool isLoading = false;
+  bool isLoadingMore = false;
+  bool hasMoreData = true;
   final Map<String, int> _quantities = {};
   final searchController = TextEditingController();
 
@@ -67,12 +73,26 @@ class MyFavouritesViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> getSupplyFavourites(BuildContext context) async {
-    Loaders.circularShowLoader(context);
+  Future<void> getSupplyFavourites(
+    BuildContext context, {
+    bool isLoadMore = false,
+  }) async {
+    if (isLoading || isLoadingMore) return;
+    if (isLoadMore && !hasMoreData) return;
+
+    if (isLoadMore) {
+      isLoadingMore = true;
+    } else {
+      isLoading = true;
+      _favouritesOffset = 0;
+      hasMoreData = true;
+      Loaders.circularShowLoader(context);
+    }
+    notifyListeners();
 
     final variables = {
-      "limit": 10,
-      "offset": 0,
+      "limit": _favouritesLimit,
+      "offset": _favouritesOffset,
       "where": {
         "supply": {
           "product_status": {"_eq": "ACTIVE"},
@@ -104,11 +124,27 @@ class MyFavouritesViewModel extends ChangeNotifier {
       }
     };
 
-    final res = await repo.getSupplyFavourites(variables);
-    supplyFavouritesData = res;
-    Loaders.circularHideLoader(context);
+    try {
+      final res = await repo.getSupplyFavourites(variables);
+      final newFavourites = res.supplyFavorites ?? [];
 
-    notifyListeners();
+      if (isLoadMore) {
+        final existingFavourites = supplyFavouritesData?.supplyFavorites ?? [];
+        supplyFavouritesData = SupplyFavouritesData(
+          supplyFavorites: [...existingFavourites, ...newFavourites],
+        );
+      } else {
+        supplyFavouritesData = res;
+      }
+
+      _favouritesOffset += newFavourites.length;
+      hasMoreData = newFavourites.length == _favouritesLimit;
+    } finally {
+      isLoading = false;
+      isLoadingMore = false;
+      if (!isLoadMore) Loaders.circularHideLoader(context);
+      notifyListeners();
+    }
   }
 
   String _getStockText(String? text) {

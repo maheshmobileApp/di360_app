@@ -11,14 +11,62 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 
-class FavouritesView extends StatelessWidget {
+class FavouritesView extends StatefulWidget {
   const FavouritesView({super.key});
+
+  @override
+  State<FavouritesView> createState() => _FavouritesViewState();
+}
+
+class _FavouritesViewState extends State<FavouritesView> {
+  final ScrollController _scrollController = ScrollController();
+  late final FavouritesViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = context.read<FavouritesViewModel>();
+    _viewModel.addListener(_onFavouritesChanged);
+    _scrollController.addListener(_onScroll);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_viewModel.supplyFavouritesData == null) {
+        _viewModel.getSupplyFavourites(context);
+      } else {
+        _onScroll();
+      }
+    });
+  }
+
+  void _onFavouritesChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onScroll();
+    });
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    if (_scrollController.position.extentAfter <= 200 &&
+        _viewModel.hasMoreData &&
+        !_viewModel.isLoading &&
+        !_viewModel.isLoadingMore) {
+      _viewModel.getSupplyFavourites(context, isLoadMore: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _viewModel.removeListener(_onFavouritesChanged);
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = Provider.of<FavouritesViewModel>(context);
     final supVM = context.watch<SuppliesViewModel>();
-    final favourites = vm.supplyFavouritesData?.supplyFavorites;
+    final favourites = vm.supplyFavouritesData?.supplyFavorites ?? [];
 
     return Scaffold(
       backgroundColor: AppColors.whiteColor,
@@ -33,19 +81,19 @@ class FavouritesView extends StatelessWidget {
             Row(
               children: [
                 GestureDetector(
-                    onTap: () async {
-                      navigationService.navigateTo(RouteList.favouriteFilterView);
-                    },
-                    child:
-                        SvgPicture.asset(ImageConst.filter, color: AppColors.black),
-                  ),
-                  if (vm.isFilterApplied)
-                GestureDetector(
-                    onTap: () async {
-                      await vm.clearFilters();
-                      vm.getSupplyFavourites(context);
-                    },
-                    child: Icon(Icons.close, color: AppColors.black))
+                  onTap: () async {
+                    navigationService.navigateTo(RouteList.favouriteFilterView);
+                  },
+                  child: SvgPicture.asset(ImageConst.filter,
+                      color: AppColors.black),
+                ),
+                if (vm.isFilterApplied)
+                  GestureDetector(
+                      onTap: () async {
+                        await vm.clearFilters();
+                        vm.getSupplyFavourites(context);
+                      },
+                      child: Icon(Icons.close, color: AppColors.black))
               ],
             ),
             IconButton(
@@ -82,38 +130,52 @@ class FavouritesView extends StatelessWidget {
             "Favourites",
             style: TextStyles.bold3(),
           )),
-      body: favourites?.length == 0
-          ? Center(child: Text("No Favourites"))
+      body: favourites.isEmpty
+          ? Center(
+              child: vm.isLoading
+                  ? const CircularProgressIndicator()
+                  : const Text("No Favourites"),
+            )
           : ListView.builder(
+              controller: _scrollController,
               padding: const EdgeInsets.all(8),
-              itemCount: favourites?.length,
+              itemCount: favourites.length + (vm.isLoadingMore ? 1 : 0),
               itemBuilder: (context, index) {
-                final item = favourites?[index];
+                if (index == favourites.length) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                final item = favourites[index];
+                final images = item.supply?.image;
 
                 return FavouriteCard(
                   isSelected: false,
                   productId: '',
-                  productName: item?.supply?.name ?? "",
-                  companyName: item?.supply?.dentalSupplier?.businessName ?? "",
-                  addedOn: item?.updatedAt ?? "",
-                  availability: item?.supplyVariant?.availableStock ?? 0,
+                  productName: item.supply?.name ?? "",
+                  companyName: item.supply?.dentalSupplier?.businessName ?? "",
+                  addedOn: item.updatedAt ?? "",
+                  availability: item.supplyVariant?.availableStock ?? 0,
                   price: '',
-                  quantity: vm.quantityFor(item?.supply?.id ?? ''),
+                  quantity: vm.quantityFor(item.supply?.id ?? ''),
                   onDecrease: () {
-                    vm.decreaseQuantity(item?.supply?.id ?? '');
+                    vm.decreaseQuantity(item.supply?.id ?? '');
                   },
                   onIncrease: () {
-                    vm.increaseQuantity(item?.supply?.id ?? '');
+                    vm.increaseQuantity(item.supply?.id ?? '');
                   },
                   onFavourite: () {
-                    vm.deleteFavourite(context, item?.supply?.id ?? '',
-                        item?.supplyVariant?.id ?? "");
+                    vm.deleteFavourite(context, item.supply?.id ?? '',
+                        item.supplyVariant?.id ?? "");
                   },
-                  imageUrl: item?.supply?.image?.first.url ?? "",
+                  imageUrl: images != null && images.isNotEmpty
+                      ? images.first.url ?? ""
+                      : "",
                   onCartTap: () async {
-                    if ((item?.supplyVariant?.availableStock ?? 0) > 0) {
-                      final supplyId = item?.supply?.id ?? "";
-                      final variantId = item?.supplyVariant?.id ?? "";
+                    if ((item.supplyVariant?.availableStock ?? 0) > 0) {
+                      final supplyId = item.supply?.id ?? "";
+                      final variantId = item.supplyVariant?.id ?? "";
                       final quantity = vm.quantityFor(supplyId);
 
                       final cartItem = supVM.getCartItemBySupplyId(supplyId);
