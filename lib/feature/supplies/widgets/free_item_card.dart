@@ -141,19 +141,42 @@ class FreeItemCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     if (vm.hasUnsavedFreeItemChanges(supplyCartId))
-                      IconButton(
-                        tooltip: 'Save free item selection',
-                        onPressed: () => vm.syncProductFreeItems(
-                            supplyCartId, promotionId, context),
-                        icon: const Icon(Icons.save_outlined),
-                        color: AppColors.primaryColor,
-                        constraints: const BoxConstraints.tightFor(
-                            width: 40, height: 40),
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryColor,
+                          borderRadius: BorderRadius.circular(25),
+                        ),
+                        child: IconButton(
+                          tooltip: 'Save free item selection',
+                          onPressed: () => vm.syncProductFreeItems(
+                            supplyCartId,
+                            promotionId,
+                            context,
+                          ),
+                          icon: const Icon(Icons.save_outlined),
+                          color: AppColors.whiteColor,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 36,
+                            height: 36,
+                          ),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      )
                   ],
                 ),
+                if (vm.hasUnsavedFreeItemChanges(supplyCartId))
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          "Unsaved changes",
+                          style: TextStyles.medium2(),
+                        ),
+                      )
+                    ],
+                  ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -161,11 +184,15 @@ class FreeItemCard extends StatelessWidget {
                       child: Text(
                         (freeQty == selectedCount)
                             ? "Free selection complete"
-                            : availableStock == 0 ? "No free stock available": "You can still choose ${freeQty - selectedCount}  more free items",
+                            : availableStock == 0
+                                ? "No free stock available"
+                                : "You can still choose ${freeQty - selectedCount}  more free items",
                         style: TextStyles.medium2(
                             color: (freeQty == selectedCount)
                                 ? AppColors.redColor
-                                : availableStock == 0 ? AppColors.redColor :AppColors.greenColor),
+                                : availableStock == 0
+                                    ? AppColors.redColor
+                                    : AppColors.greenColor),
                       ),
                     ),
                   ],
