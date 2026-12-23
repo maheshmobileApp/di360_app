@@ -54,8 +54,8 @@ class PurchasedOrderItemsFilterView extends StatelessWidget {
                         final picked = await showDatePicker(
                           context: context,
                           initialDate: DateTime.now(),
-                          firstDate: DateTime.now(),
-                          lastDate: DateTime(2100),
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2500),
                         );
                         if (picked != null) {
                           vm.setStartDate(picked);
@@ -66,7 +66,7 @@ class PurchasedOrderItemsFilterView extends StatelessWidget {
                     ),
                     SizedBox(height: 8),
                     CustomDatePicker(
-                      controller: vm.startDateController,
+                      controller: vm.endDateController,
                       title: "End Date",
                       hintText: "Select end date",
                       onTap: () async {
@@ -74,7 +74,7 @@ class PurchasedOrderItemsFilterView extends StatelessWidget {
                           context: context,
                           initialDate: DateTime.now(),
                           firstDate: DateTime(2000),
-                          lastDate: DateTime(2100),
+                          lastDate: DateTime(2500),
                         );
                         if (picked != null) {
                           vm.setEndDate(picked);

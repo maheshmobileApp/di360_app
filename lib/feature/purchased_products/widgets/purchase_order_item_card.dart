@@ -42,11 +42,11 @@ class PurchaseOrderItemCard extends StatelessWidget {
     this.onDecrease,
     this.checkbox = true,
     this.menuOptions = true,
-    this.supplierName = " ",
-    this.promotion = " ",
-    this.orderedOn = " ",
-    this.orderedQty = " ",
-    this.status = " ",
+    this.supplierName = "-",
+    this.promotion = "-",
+    this.orderedOn = "-",
+    this.orderedQty = "-",
+    this.status = "-",
   });
 
   @override
@@ -89,11 +89,15 @@ class PurchaseOrderItemCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
 
-                Column(
-                  children: [
-                    _field("Product", productName),
-                    _field("Supplier Name", supplierName ?? ""),
-                  ],
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _field("Product", productName),
+                      _field("Supplier Name", supplierName ?? ""),
+                    ],
+                  ),
                 ),
 
                 
@@ -168,6 +172,7 @@ class PurchaseOrderItemCard extends StatelessWidget {
   Widget _field(String key, String value, {bool box = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.start,
       children: [
         Text(
           key,
@@ -189,6 +194,9 @@ class PurchaseOrderItemCard extends StatelessWidget {
                   fontSize: 14,
                   color: Colors.black,
                 ),
+                softWrap: true,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
       ],
     );
