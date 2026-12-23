@@ -1371,7 +1371,9 @@ class SuppliesViewModel extends ChangeNotifier {
     print("onlinePayment variables*********$variables");
     final res = await repo.onlinePayment(variables);
     Loaders.circularHideLoader(context);
-    if (res != null) {
+    if (res.message != null) {
+      scaffoldMessenger(res.message ?? "");
+    } else {
       onlinePaymentRes = res;
       notifyListeners();
       navigationService.navigateTo(RouteList.secureOnlinePaymentView);
@@ -1452,10 +1454,8 @@ class SuppliesViewModel extends ChangeNotifier {
       }
     }
 
-    freeVariantsObject
-        .removeWhere((item) => item['supply_cart_id'] == cartId);
-    _restoredFreeItemRows
-        .removeWhere((key) => key.startsWith('${cartId}_'));
+    freeVariantsObject.removeWhere((item) => item['supply_cart_id'] == cartId);
+    _restoredFreeItemRows.removeWhere((key) => key.startsWith('${cartId}_'));
 
     for (final freeItem
         in cart.supplyCartFreeItems ?? <SupplyCartFreeItems>[]) {

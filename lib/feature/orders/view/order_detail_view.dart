@@ -166,8 +166,9 @@ Widget _orderSummary(SuppliesOrdersByPk? data) {
         const SizedBox(height: 4),
         _textWidget("Items subtotal (unit price x quantity)",
             "AUD ${totalItemsPrice.toStringAsFixed(2) ?? ""}"),
-        _textWidget("Item price adjustment",
-            "- AUD ${adjustmentPrice.toStringAsFixed(2) ?? ""}"),
+        if (adjustmentPrice != 0.0)
+          _textWidget("Item price adjustment",
+              "- AUD ${adjustmentPrice.toStringAsFixed(2) ?? ""}"),
         _textWidget("Order discount",
             "AUD ${data?.couponDiscount?.toStringAsFixed(2)}"),
         _textWidget("Shipping charges",

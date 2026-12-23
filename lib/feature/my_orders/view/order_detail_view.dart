@@ -82,9 +82,7 @@ Widget _orderSummary(SuppliesOrdersByPk? data) {
         0.0,
         (sum, item) =>
             sum +
-            (item.supply?.priceType == "exclusive"
-                    ? (item.supplyVariant?.calculatedPrice ?? 0.0)
-                    : (item.supplyVariant?.sellingPrice ?? 0.0)) *
+            item.price *
                 item.quantity,
       ) ??
       0.0;
@@ -107,6 +105,7 @@ Widget _orderSummary(SuppliesOrdersByPk? data) {
         const SizedBox(height: 4),
         _textWidget("Items subtotal (unit price x quantity)",
             "AUD ${totalItemsPrice.toStringAsFixed(2) ?? ""}"),
+            if (adjustmentPrice != 0.0)
         _textWidget("Item price adjustment",
             "- AUD ${adjustmentPrice.toStringAsFixed(2) ?? ""}"),
         _textWidget(
