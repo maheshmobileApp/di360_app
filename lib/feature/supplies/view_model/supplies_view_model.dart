@@ -1423,24 +1423,54 @@ class SuppliesViewModel extends ChangeNotifier {
   void _restoreFreeItemSelections() {
     for (final cart in suppliesCartData?.supplyCarts ?? <SupplyCarts>[]) {
       final cartId = cart.id;
-      final productId = cart.supplyId;
-      if (cartId == null || productId == null) continue;
+      if (cartId == null || _unsavedFreeItemCartIds.contains(cartId)) continue;
 
-      for (final freeItem
-          in cart.supplyCartFreeItems ?? <SupplyCartFreeItems>[]) {
-        final supplyId = freeItem.freeSupplyId;
-        final variantId = freeItem.freeSupplyVariantId;
-        final quantity = freeItem.quantity ?? 0;
-        if (supplyId == null || variantId == null || quantity <= 0) continue;
+      _refreshFreeItemSelectionsForCart(cartId);
+    }
+  }
 
-        restoreFreeItemVariantSelection(
-          variantId: variantId,
-          productId: productId,
-          supplyId: supplyId,
-          supplyCartId: cartId,
-          quantity: quantity,
-        );
+  void _refreshFreeItemSelectionsForCart(String cartId) {
+    final cart = suppliesCartData?.supplyCarts
+        ?.where((item) => item.id == cartId)
+        .firstOrNull;
+    final productId = cart?.supplyId;
+    if (cart == null || productId == null) return;
+
+    for (final item in freeVariantsObject
+        .where((item) => item['supply_cart_id'] == cartId)
+        .toList()) {
+      final variantId = item['free_supply_variant_id'];
+      final quantity = item['quantity'];
+      if (variantId is String && quantity is int) {
+        final key = freeItemKey(variantId, productId);
+        final remainingCount = (freeItemCounts[key] ?? 0) - quantity;
+        if (remainingCount <= 0) {
+          freeItemCounts.remove(key);
+        } else {
+          freeItemCounts[key] = remainingCount;
+        }
       }
+    }
+
+    freeVariantsObject
+        .removeWhere((item) => item['supply_cart_id'] == cartId);
+    _restoredFreeItemRows
+        .removeWhere((key) => key.startsWith('${cartId}_'));
+
+    for (final freeItem
+        in cart.supplyCartFreeItems ?? <SupplyCartFreeItems>[]) {
+      final supplyId = freeItem.freeSupplyId;
+      final variantId = freeItem.freeSupplyVariantId;
+      final quantity = freeItem.quantity ?? 0;
+      if (supplyId == null || variantId == null || quantity <= 0) continue;
+
+      restoreFreeItemVariantSelection(
+        variantId: variantId,
+        productId: productId,
+        supplyId: supplyId,
+        supplyCartId: cartId,
+        quantity: quantity,
+      );
     }
   }
 
@@ -1593,6 +1623,7 @@ class SuppliesViewModel extends ChangeNotifier {
     }
     await getSuppliesCart(context);
     if ((_freeItemEditVersions[cartIds] ?? 0) == editVersion) {
+      _refreshFreeItemSelectionsForCart(cartIds);
       _unsavedFreeItemCartIds.remove(cartIds);
     }
     Loaders.circularHideLoader(context);
