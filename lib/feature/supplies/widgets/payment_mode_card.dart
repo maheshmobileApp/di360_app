@@ -177,7 +177,7 @@ Widget _typeYesFields(SuppliesViewModel vm) {
       title: "Account number",
       maxLength: 70,
       isRequired: true,
-      readOnly: false,
+      readOnly: vm.billingType == "EXISTING"? true: false,
     ),
     SizedBox(height: 6),
     InputTextField(
@@ -193,7 +193,7 @@ Widget _typeYesFields(SuppliesViewModel vm) {
 
 Widget _typeNoFields(SuppliesViewModel vm) {
   return Column(children: [
-     InputTextField(
+     /*InputTextField(
       controller: vm.businessPersonComtroller,
       hintText: "Enter business name",
       keyboardType: TextInputType.name,
@@ -201,7 +201,7 @@ Widget _typeNoFields(SuppliesViewModel vm) {
       maxLength: 70,
       isRequired: true,
     ),
-    SizedBox(height: 6),
+    SizedBox(height: 6),*/
     InputTextField(
       controller: vm.contactPersonController,
       hintText: "Enter contact person",

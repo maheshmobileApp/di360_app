@@ -56,7 +56,7 @@ class SuppliesViewModel extends ChangeNotifier {
   final emailController = TextEditingController();
   final deliveryDateController = TextEditingController();
   final contactPersonController = TextEditingController();
-  final businessPersonComtroller = TextEditingController();
+  final businessPersonController = TextEditingController();
   final phoneController = TextEditingController();
   final abnController = TextEditingController();
   final billingAddressController = TextEditingController();
@@ -477,9 +477,34 @@ class SuppliesViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> checkValidFields() async {
+    final requiredFields = <String, String>{
+      'address type': addressType ?? '',
+      if (addressType == 'Other') 'other type': otherTypeController.text,
+      'contact name': nameController.text,
+      'email': emailController.text,
+      'address line 1': addressline1Controller.text,
+      'landmark': landmarkController.text,
+      'city': cityController.text,
+      'state': selectedState,
+      'country': selectedCountry,
+      'postcode': postcodeController.text,
+    };
+
+    for (final field in requiredFields.entries) {
+      if (field.value.trim().isEmpty) {
+        scaffoldMessenger('Please enter ${field.key}');
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   Future<void> addAddress(BuildContext context) async {
     final type = await LocalStorage.getStringVal(LocalStorageConst.type);
     final isProfessional = type == UserRole.professional.value;
+    if (!await checkValidFields()) return;
     Loaders.circularShowLoader(context);
     final variables = isProfessional
         ? {
@@ -893,6 +918,7 @@ class SuppliesViewModel extends ChangeNotifier {
     if (res.supplierAccounts?.isEmpty == true) {
       scaffoldMessenger("No account found for this supplier");
       setBillingType("NEW");
+      accountNumberController.text = "";
       Loaders.circularHideLoader(context);
     } else {
       setBillingType("EXISTING");
@@ -986,7 +1012,7 @@ class SuppliesViewModel extends ChangeNotifier {
     final variables = {
       "supplier_account_request": {
         "supplier_id": supplierId,
-        "practice_name": businessPersonComtroller,
+        "practice_name": null,
         "name": contactPersonController.text,
         "email": emailController.text,
         "phone": phoneController.text,
@@ -1049,8 +1075,10 @@ class SuppliesViewModel extends ChangeNotifier {
             shippingMethod == "standard" ? "STANDARD" : "EXPRESS",
         "payment_mode": "ACCOUNT_PAY",
         "expected_total_cents": checkoutResponse?.totalCents,
-        "billing_type": billingType,
-        if (billingType == "NEW")
+        "billing_type": (billingType == "NEW" && accountPayType == "no")
+            ? "NEW"
+            : "EXISTING",
+        if (billingType == "NEW" && accountPayType == "no")
           "supplier_account_request_id":
               supplierAccountData?.insertSupplierAccountRequestsOne?.id ?? "",
         if (billingType == "EXISTING")

@@ -71,7 +71,7 @@ class SendEnquiryScreen extends StatelessWidget {
                     child: AppButton(
                         borderRadius: 30,
                         height: 40,
-                        title: "Save",
+                        title: "Send",
                         onPressed: () async {
                           if (vm.messageController.text != "") {
                             vm.sendEnquiry(context, supplyId, supplyVariantId);

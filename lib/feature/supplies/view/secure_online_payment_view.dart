@@ -87,24 +87,27 @@ class SecureOnlinePaymentView extends StatelessWidget {
 
     final formattedAmount = 'A\$${totalAmount.toStringAsFixed(2)}';
 
-    return Scaffold(
-      appBar: AppbarTitleBackIconWidget(
-          title: 'Secure Payment',
-          backAction: () {
-            showAlertMessage(context);
-          }),
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: _buildAmountCard(formattedAmount),
-            ),
-            Spacer(),
-            _buildBottomButtons(context, vm, formattedAmount, ""),
-          ],
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        appBar: AppbarTitleBackIconWidget(
+            title: 'Secure Payment',
+            backAction: () {
+              showAlertMessage(context);
+            }),
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: _buildAmountCard(formattedAmount),
+              ),
+              Spacer(),
+              _buildBottomButtons(context, vm, formattedAmount, ""),
+            ],
+          ),
         ),
       ),
     );

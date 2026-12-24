@@ -263,22 +263,30 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                           : "Submit Order Request",
                       onPressed: () async {
                         if (vm.checkoutResponse?.totalCents != null) {
+                          if (!vm.checkAddressDetails()) return;
+
                           if (vm.paymentMode == "online") {
-                            await vm.onlinePayment(context);
+                            if (vm.selectedAddressId != "") {
+                              await vm.onlinePayment(context);
+                            } else {
+                              scaffoldMessenger("Please select delivery address");
+                            }
                           } else {
-                            if (vm.checkAddressDetails()) if (vm
-                                .checkPaymentDetails()) {
-                              if (vm.accountPayType == "yes")
-                                await vm.addSupplierAccount(context);
-                              if (vm.accountPayType == "no")
-                                await vm.addSupplierAccountRequest(context);
-                              final orderCreated = await vm.addOrder(context);
-                              if (orderCreated && context.mounted) {
-                                showOrderSuccessPopup(context, vm);
-                              }
+                            if (!vm.checkPaymentDetails()) return;
+
+                            if (vm.accountPayType == "yes") {
+                              await vm.addSupplierAccount(context);
+                            } else if (vm.accountPayType == "no") {
+                              await vm.addSupplierAccountRequest(context);
+                            }
+
+                            final orderCreated = await vm.addOrder(context);
+
+                            if (orderCreated && context.mounted) {
+                              showOrderSuccessPopup(context, vm);
                             }
                           }
-                        } else {}
+                        }
                       }),
                   SizedBox(
                     height: 10,

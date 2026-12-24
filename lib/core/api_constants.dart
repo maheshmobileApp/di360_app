@@ -17,6 +17,8 @@ class ApiConst {
   static const String staticGoogleAPIKey =
       "AIzaSyAQ6RHTkmhYqcy04ONj52cMhntKBQrIC7I";
 
+      
+
   static String get googleAPIKey =>
       Platform.isIOS ? _googleMapAPIKeyIOS : _googleMapAPIKeyAndroid;
 
