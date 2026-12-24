@@ -38,6 +38,55 @@ class SuppliesEnquiriesDetailsData {
   }
 }
 
+class Attachments {
+  String? url;
+  String? name;
+  int? size;
+  String? status;
+  String? fileId;
+  bool? isPublic;
+  String? directory;
+  String? extension;
+  String? mimeType;
+
+  Attachments(
+      {this.url,
+      this.name,
+      this.size,
+      this.status,
+      this.fileId,
+      this.isPublic,
+      this.directory,
+      this.extension,
+      this.mimeType});
+
+  Attachments.fromJson(Map<String, dynamic> json) {
+    url = json['url'];
+    name = json['name'];
+    size = json['size'];
+    status = json['status'];
+    fileId = json['file_id'];
+    isPublic = json['isPublic'];
+    directory = json['directory'];
+    extension = json['extension'];
+    mimeType = json['mime_type'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['url'] = this.url;
+    data['name'] = this.name;
+    data['size'] = this.size;
+    data['status'] = this.status;
+    data['file_id'] = this.fileId;
+    data['isPublic'] = this.isPublic;
+    data['directory'] = this.directory;
+    data['extension'] = this.extension;
+    data['mime_type'] = this.mimeType;
+    return data;
+  }
+}
+
 class SupplyEnquiriesByPk {
   String? id;
   String? createdAt;
@@ -47,7 +96,7 @@ class SupplyEnquiriesByPk {
   String? supplyVariantId;
   SupplyVariant? supplyVariant;
   String? message;
-  List<dynamic>? attachments;
+  List<Attachments>? attachments;
   String? reply;
   Null? replyAttachments;
   String? type;
@@ -92,7 +141,12 @@ class SupplyEnquiriesByPk {
         ? new SupplyVariant.fromJson(json['supply_variant'])
         : null;
     message = json['message'];
-    attachments = json['attachments'];
+    if (json['attachments'] != null) {
+      attachments = <Attachments>[];
+      json['attachments'].forEach((v) {
+        attachments!.add(new Attachments.fromJson(v));
+      });
+    }
     reply = json['reply'];
     replyAttachments = json['reply_attachments'];
     type = json['type'];
@@ -125,7 +179,10 @@ class SupplyEnquiriesByPk {
       data['supply_variant'] = this.supplyVariant!.toJson();
     }
     data['message'] = this.message;
-    data['attachments'] = this.attachments;
+     data['message'] = this.message;
+    if (this.attachments != null) {
+      data['attachments'] = this.attachments!.map((v) => v.toJson()).toList();
+    }
     data['reply'] = this.reply;
     data['reply_attachments'] = this.replyAttachments;
     data['type'] = this.type;

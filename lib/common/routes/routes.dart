@@ -113,6 +113,7 @@ import 'package:di360_flutter/feature/supplies/view/supplies_cart_view.dart';
 import 'package:di360_flutter/feature/supplies/view/supplies_details_view.dart';
 import 'package:di360_flutter/feature/supplies/view/supplies_marketplace_view.dart';
 import 'package:di360_flutter/feature/supplies/view/supplies_view_options_detail_view.dart';
+import 'package:di360_flutter/feature/supplies/widgets/send_enquiry_screen.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/view/supplies_enquiries_detail_view.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/view/supplies_enquiries_view.dart';
 import 'package:di360_flutter/feature/support/view/support_messenger_view.dart';
@@ -404,7 +405,16 @@ class Routes {
       RouteList.ipAccountPayRequestsView: (context) => IpAccountPayRequestsView(),
       RouteList.purchasedOrderItemsView: (context) => PurchasedOrderItemsView(),
       RouteList.purchasedOrderItemsFilterView: (context) => PurchasedOrderItemsFilterView(),
-      RouteList.orderSuccessScreen: (context) => OrderSuccessScreen()
+      RouteList.orderSuccessScreen: (context) => OrderSuccessScreen(),
+      RouteList.sendEnquiryScreen: (context) {
+        final args =
+            ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+        return SendEnquiryScreen(
+          supplyId: args['supply_id'],
+          supplyVariantId: args['supply_variant_id'],
+         
+        );
+      },
     };
   }
 }

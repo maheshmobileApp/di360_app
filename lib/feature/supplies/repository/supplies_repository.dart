@@ -46,4 +46,5 @@ abstract class SuppliesRepository {
   Future<SyncProductFreeItemsData> syncProductFreeItem(dynamic variables);
   Future<GetPromotionsForScopedPromotionsData> getPromotionsForScopedPromotions(
       dynamic variables);
+  Future<dynamic> sendEnquiry(dynamic variables);
 }

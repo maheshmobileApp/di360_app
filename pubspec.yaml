@@ -46,7 +46,7 @@ dependencies:
   video_player: ^2.9.5
   chewie: ^1.10.0
   youtube_player_flutter: ^9.1.1
-  image_picker: ^1.0.8
+  image_picker: ^1.2.4
   file_picker: ^10.1.9
   google_sign_in: ^6.2.2
   url_launcher: ^6.2.6

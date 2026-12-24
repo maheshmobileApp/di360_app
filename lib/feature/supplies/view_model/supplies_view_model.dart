@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
+import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
+import 'package:di360_flutter/feature/learning_hub/model_class/new_course_model.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_place_res.dart';
 import 'package:di360_flutter/feature/supplies/model/checkout_response.dart';
 import 'package:di360_flutter/feature/supplies/model/dental_professional_address_res.dart';
@@ -25,9 +29,11 @@ import 'package:di360_flutter/utils/loader.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 class SuppliesViewModel extends ChangeNotifier {
   final SuppliesRepoImpl repo = SuppliesRepoImpl();
+  final HttpService _http = HttpService();
   GetSupplyData? supplyData;
   Supplies? suppliesDetailsData;
   List<ScopedPromotions>? scopedPromotions;
@@ -50,12 +56,14 @@ class SuppliesViewModel extends ChangeNotifier {
   final emailController = TextEditingController();
   final deliveryDateController = TextEditingController();
   final contactPersonController = TextEditingController();
+  final businessPersonComtroller = TextEditingController();
   final phoneController = TextEditingController();
   final abnController = TextEditingController();
   final billingAddressController = TextEditingController();
   final notesController = TextEditingController();
   final countryController = TextEditingController();
   final stateController = TextEditingController();
+  final messageController = TextEditingController();
   double? longitude;
   double? latitude;
   final FocusNode locationFocusNode = FocusNode();
@@ -69,6 +77,19 @@ class SuppliesViewModel extends ChangeNotifier {
   GetPromotionsForScopedPromotionsData? getPromotionsForScopedPromotionsData;
 
   bool isFilterApplied = false;
+  bool isAccountNoAvailable = false;
+
+  List<File>? selectedAttachments;
+
+  void setAttachment(List<File>? value) {
+    selectedAttachments = value;
+    notifyListeners();
+  }
+
+  void setAccountNumberStatus(bool val) {
+    isAccountNoAvailable = val;
+    notifyListeners();
+  }
 
   String paymentMode = "account";
 
@@ -878,6 +899,7 @@ class SuppliesViewModel extends ChangeNotifier {
       accountTowardsSupplier = res;
       accountNumberController.text =
           accountTowardsSupplier?.supplierAccounts?.first.accountNumber ?? "";
+      setAccountNumberStatus(false);
 
       Loaders.circularHideLoader(context);
 
@@ -964,7 +986,7 @@ class SuppliesViewModel extends ChangeNotifier {
     final variables = {
       "supplier_account_request": {
         "supplier_id": supplierId,
-        "practice_name": null,
+        "practice_name": businessPersonComtroller,
         "name": contactPersonController.text,
         "email": emailController.text,
         "phone": phoneController.text,
@@ -1639,5 +1661,84 @@ class SuppliesViewModel extends ChangeNotifier {
     print(
         "++++++++++++++++${getPromotionsForScopedPromotionsData?.supplyPromotions?.length}");
     notifyListeners();
+  }
+
+  List<CourseBannerImage> selectedGalleryList = [];
+
+  Future<void> validateAttachments() async {
+    print("***********attchments $selectedAttachments");
+
+    selectedGalleryList = await uploadFiles(
+      selectedAttachments,
+      (file, res) => CourseBannerImage(
+        name: file.path.split('/').last,
+        url: res['url'],
+        type: res['type'] ?? "image/jpeg",
+        size: res['size'] ?? file.lengthSync(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  Future<List<T>> uploadFiles<T>(
+    List<File>? files,
+    T Function(File, Map<String, dynamic>) builder,
+  ) async {
+    if (files == null || files.isEmpty) return [];
+
+    final List<T> uploaded = [];
+
+    for (var file in files) {
+      final response = await _http.uploadImage(file.path);
+
+      uploaded.add(builder(file, response));
+    }
+    return uploaded;
+  }
+
+  Future<bool> sendEnquiry(
+      BuildContext context, String supplyId, String supplyVariantId) async {
+    Loaders.circularShowLoader(context);
+
+    try {
+      final type = await LocalStorage.getStringVal(LocalStorageConst.type);
+      final id = await LocalStorage.getStringVal(LocalStorageConst.userId);
+      await validateAttachments();
+
+      final attachments = selectedGalleryList;
+
+      final variables = {
+        "supply_enquiries": {
+          "supply_id": supplyId,
+          "supply_variant_id": supplyVariantId,
+          "message": messageController.text,
+          "attachments": attachments,
+          "status": "REQUESTED",
+          "type": type,
+          if (type == UserRole.professional.value) "dental_professional_id": id,
+          if (type == UserRole.practice.value) "dental_practice_id": id,
+        }
+      };
+      print("***********Enquiry$variables");
+      final res = await repo.sendEnquiry(variables);
+      if (res['insert_supply_enquiries_one'] == null) {
+        final error = res['_error'];
+        scaffoldMessenger(
+          error is String ? error : 'Unable to send enquiry',
+        );
+        return false;
+      }
+    } finally {
+      Loaders.circularHideLoader(context);
+    }
+    navigationService.goBack();
+
+    scaffoldMessenger('Enquiry sent successfully');
+    return true;
+  }
+
+  void clearEnquiry() {
+    messageController.text = "";
+    selectedAttachments = null;
   }
 }

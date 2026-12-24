@@ -8,6 +8,8 @@ import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
+import 'package:di360_flutter/utils/share_utils.dart';
+import 'package:di360_flutter/widgets/share_widget.dart';
 import 'package:flutter/material.dart';
 
 class ProductCard extends StatelessWidget {
@@ -330,7 +332,7 @@ class ProductCard extends StatelessWidget {
                 )),
           if (offer != null && offer.type != PromotionType.buyXGetYFree.value)
             Positioned(
-                top:  90,
+                top: 90,
                 left: 4,
                 right: 4,
                 child: Container(
@@ -342,7 +344,7 @@ class ProductCard extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.local_offer,
                             color: AppColors.whiteColor, size: 16),
@@ -363,14 +365,26 @@ class ProductCard extends StatelessWidget {
           Positioned(
               top: 10,
               right: 10,
-              child: GestureDetector(
-                onTap: onFavorite,
-                child: Icon(
-                  isFavourited ? Icons.favorite : Icons.favorite_border,
-                  color:
-                      isFavourited ? AppColors.primaryColor : AppColors.black,
-                  size: 22,
-                ),
+              child: Column(
+                children: [
+                  GestureDetector(
+                    onTap: onFavorite,
+                    child: Icon(
+                      isFavourited ? Icons.favorite : Icons.favorite_border,
+                      color: isFavourited
+                          ? AppColors.primaryColor
+                          : AppColors.black,
+                      size: 22,
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  ShareWidget(
+                                category: "supplies",
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 4),
+                                size: 18,
+                                feedId: product.id),
+                ],
               )),
         ]),
       ),

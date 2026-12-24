@@ -43,6 +43,7 @@ import 'package:di360_flutter/feature/supplies/queries/get_supplies_details_quer
 import 'package:di360_flutter/feature/supplies/queries/get_supply_brands.dart';
 import 'package:di360_flutter/feature/supplies/queries/get_supply_categories.dart';
 import 'package:di360_flutter/feature/supplies/queries/increase_quantity_query.dart';
+import 'package:di360_flutter/feature/supplies/queries/send_enquiry_query.dart';
 import 'package:di360_flutter/feature/supplies/queries/sync_product_free_items_query.dart';
 import 'package:di360_flutter/feature/supplies/repository/supplies_repository.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
@@ -249,8 +250,15 @@ class SuppliesRepoImpl extends SuppliesRepository {
   }
 
   @override
-  Future<GetPromotionsForScopedPromotionsData> getPromotionsForScopedPromotions(variables) async {
-  final res = await http.query(getPromotionsQuery, variables :variables);
+  Future<GetPromotionsForScopedPromotionsData> getPromotionsForScopedPromotions(
+      variables) async {
+    final res = await http.query(getPromotionsQuery, variables: variables);
     return GetPromotionsForScopedPromotionsData.fromJson(res);
+  }
+
+  @override
+  Future<dynamic> sendEnquiry(variables) async {
+    final res = await http.mutation(sendEnquiryQuery, variables);
+    return res;
   }
 }

@@ -1,14 +1,18 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
+import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
+import 'package:di360_flutter/utils/share_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ProductDetailCardOne extends StatelessWidget {
   final Supplies? suppliesDetails;
@@ -252,9 +256,38 @@ class ProductDetailCardOne extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [
-                      _iconWithText(Icons.mail_outlined, "Send Enquiry"),
+                      GestureDetector(
+                        onTap: () {
+                           vm.clearEnquiry();
+                          navigationService.navigateToWithParams(
+                              RouteList.sendEnquiryScreen,
+                              params: {
+                                "supply_id": suppliesDetails?.id ?? "",
+                                "supply_variant_id": suppliesDetails?.supplyVariants?.firstOrNull?.id ?? ""
+                              });
+                        },
+                        child:
+                            _iconWithText(Icons.mail_outlined, "Send Enquiry"),
+                      ),
                       SizedBox(width: 10),
-                      _iconWithText(Icons.share, "Share Product Link"),
+                      GestureDetector(
+                        onTap: () {
+                          final RenderBox? box =
+                              context.findRenderObject() as RenderBox?;
+                          final Rect sharePositionOrigin = box != null
+                              ? box.localToGlobal(Offset.zero) & box.size
+                              : Rect.fromLTWH(0, 0, 1, 1);
+
+                          final link = ShareUtils.getShareUrlDeepling(
+                              variantId, "supplies");
+
+                          SharePlus.instance.share(ShareParams(
+                            uri: Uri.parse(link),
+                            sharePositionOrigin: sharePositionOrigin,
+                          ));
+                        },
+                        child: _iconWithText(Icons.share, "Share Product Link"),
+                      )
                     ],
                   ),
                 ]),

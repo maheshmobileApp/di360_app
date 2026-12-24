@@ -177,6 +177,7 @@ Widget _typeYesFields(SuppliesViewModel vm) {
       title: "Account number",
       maxLength: 70,
       isRequired: true,
+      readOnly: false,
     ),
     SizedBox(height: 6),
     InputTextField(
@@ -192,6 +193,15 @@ Widget _typeYesFields(SuppliesViewModel vm) {
 
 Widget _typeNoFields(SuppliesViewModel vm) {
   return Column(children: [
+     InputTextField(
+      controller: vm.businessPersonComtroller,
+      hintText: "Enter business name",
+      keyboardType: TextInputType.name,
+      title: "Business Name",
+      maxLength: 70,
+      isRequired: true,
+    ),
+    SizedBox(height: 6),
     InputTextField(
       controller: vm.contactPersonController,
       hintText: "Enter contact person",

@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/model/supplies_enquiries_details_res.dart';
+import 'package:di360_flutter/feature/supplies_enquiries/widgets/full_screen_image_view.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/widgets/view_model/supplies_enquiries_view_model.dart';
 import 'package:di360_flutter/widgets/app_bar_widget.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +23,7 @@ class SuppliesEnquiriesDetailView extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
-            _productDetails(data),
+            _productDetails(data, context),
           ],
         ),
       ),
@@ -30,50 +31,97 @@ class SuppliesEnquiriesDetailView extends StatelessWidget {
   }
 }
 
-Widget _productDetails(SupplyEnquiriesByPk? data) {
-  return Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      border: Border.all(color: Colors.grey.shade300),
-      borderRadius: BorderRadius.circular(8),
-      color: Colors.white,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text("1. Product Details",
-            style: TextStyles.clashSemiBold(fontSize: 16)),
-        const SizedBox(height: 10),
-        _textWidget("Product Name", data?.supply?.name ?? ""),
-        _textWidget("Brand", data?.supply?.supplyBrand?.name ?? ""),
-        _textWidget("Category", data?.supply?.supplyCategory?.name ?? ""),
-        _textWidget(
-            "Sub Category", data?.supply?.supplySubCategory?.name ?? ""),
-        _textWidget("Price",
-            data?.supplyVariant?.sellingPrice?.toStringAsFixed(0) ?? ""),
-            _image(data?.supply?.image?.firstOrNull?.url?? "")
-      ],
-    ),
+Widget _productDetails(SupplyEnquiriesByPk? data, BuildContext context) {
+  return Column(
+    children: [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(8),
+          color: Colors.white,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("1. Product Details",
+                style: TextStyles.clashSemiBold(fontSize: 16)),
+            const SizedBox(height: 10),
+            _textWidget("Product Name", data?.supply?.name ?? ""),
+            _textWidget("Brand", data?.supply?.supplyBrand?.name ?? ""),
+            _textWidget("Category", data?.supply?.supplyCategory?.name ?? ""),
+            _textWidget(
+                "Sub Category", data?.supply?.supplySubCategory?.name ?? ""),
+            _textWidget("Price",
+                data?.supplyVariant?.sellingPrice?.toStringAsFixed(0) ?? ""),
+            _image(data?.supply?.image?.firstOrNull?.url ?? "",  context)
+          ],
+        ),
+      ),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(8),
+          color: Colors.white,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("2. Enquire Details",
+                style: TextStyles.clashSemiBold(fontSize: 16)),
+            const SizedBox(height: 10),
+            _textWidget("Message", data?.message ?? ""),
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: data?.attachments?.length ?? 0,
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: _image(data?.attachments?[index].url ?? "",  context),
+                );
+              },
+            )
+          ],
+        ),
+      )
+    ],
   );
 }
 
-Widget _image(String url) {
-  return Container(
-    width: 90,
-    height: 90,
-    decoration: BoxDecoration(
-      color: Colors.grey.shade50,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(
-        color: Colors.grey.shade300,
+Widget _image(String url, BuildContext context) {
+  return GestureDetector(
+    onTap: () {
+      if (url.isNotEmpty) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FullScreenImageView(
+              imageUrl: url,
+            ),
+          ),
+        );
+      }
+    },
+    child: Container(
+      width: 90,
+      height: 90,
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.grey.shade300,
+        ),
       ),
-    ),
-    child: NetworkImageWidget(
-      imageUrl: url,
-      fit: BoxFit.contain,
-      borderRadius: const BorderRadius.all(
-        Radius.circular(10),
+      child: NetworkImageWidget(
+        imageUrl: url,
+        fit: BoxFit.contain,
+        borderRadius: const BorderRadius.all(
+          Radius.circular(10),
+        ),
       ),
     ),
   );
