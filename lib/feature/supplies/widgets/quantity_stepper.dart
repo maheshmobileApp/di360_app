@@ -38,6 +38,8 @@ class QuantityStepper extends StatelessWidget {
           _actionButton(
             icon: Icons.remove,
             onTap: onDecrease,
+            quantity: quantity
+            
           ),
 
           Expanded(
@@ -52,6 +54,7 @@ class QuantityStepper extends StatelessWidget {
           _actionButton(
             icon: Icons.add,
             onTap: onIncrease,
+            quantity: quantity + 1
           ),
         ],
       ),
@@ -61,14 +64,22 @@ class QuantityStepper extends StatelessWidget {
   Widget _actionButton({
     required IconData icon,
     VoidCallback? onTap,
+    required int quantity
   }) {
+    final isDisabled = onTap == null;
+    
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: SizedBox(
         width: 45,
         height: double.infinity,
-        child: Icon(icon),
+        child: Icon(
+        icon,
+        color: quantity == 0
+            ? Colors.grey.shade400
+            : AppColors.black,
+      ),
       ),
     );
   }

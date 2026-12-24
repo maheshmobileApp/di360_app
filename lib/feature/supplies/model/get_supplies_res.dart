@@ -1,11 +1,13 @@
-class getSuppliesRes {
-  getSupplyData? data;
+import 'package:di360_flutter/feature/supplies/model/get_supply_carts.dart';
 
-  getSuppliesRes({this.data});
+class GetSuppliesRes {
+  GetSupplyData? data;
 
-  getSuppliesRes.fromJson(Map<String, dynamic> json) {
+  GetSuppliesRes({this.data});
+
+  GetSuppliesRes.fromJson(Map<String, dynamic> json) {
     data = json['data'] != null
-        ? getSupplyData.fromJson(json['data'] as Map<String, dynamic>)
+        ? GetSupplyData.fromJson(json['data'] as Map<String, dynamic>)
         : null;
   }
 
@@ -18,12 +20,19 @@ class getSuppliesRes {
   }
 }
 
-class getSupplyData {
+class GetSupplyData {
+  List<ScopedPromotions>? scopedPromotions;
   List<Supplies>? supplies;
 
-  getSupplyData({this.supplies});
+  GetSupplyData({this.scopedPromotions,this.supplies});
 
-  getSupplyData.fromJson(Map<String, dynamic> json) {
+  GetSupplyData.fromJson(Map<String, dynamic> json) {
+     if (json['scoped_promotions'] != null) {
+      scopedPromotions = <ScopedPromotions>[];
+      json['scoped_promotions'].forEach((v) {
+        scopedPromotions!.add(new ScopedPromotions.fromJson(v));
+      });
+    }
     if (json['supplies'] != null && json['supplies'] is List) {
       supplies = <Supplies>[];
       for (final v in json['supplies']) {
@@ -36,9 +45,85 @@ class getSupplyData {
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
+    if (this.scopedPromotions != null) {
+      data['scoped_promotions'] =
+          this.scopedPromotions!.map((v) => v.toJson()).toList();
+    }
     if (this.supplies != null) {
       data['supplies'] = this.supplies?.map((v) => v.toJson()).toList();
     }
+    return data;
+  }
+}
+
+class ScopedPromotions {
+  String? id;
+  String? name;
+  String? type;
+  bool? isActive;
+  bool? stackable;
+  Config? config;
+  bool? appliesToAllProducts;
+  String? categoryId;
+  String? brandId;
+  String? startDate;
+  String? endDate;
+  int? usedCount;
+  String? suppliersId;
+  String? sTypename;
+
+  ScopedPromotions(
+      {this.id,
+      this.name,
+      this.type,
+      this.isActive,
+      this.stackable,
+      this.config,
+      this.appliesToAllProducts,
+      this.categoryId,
+      this.brandId,
+      this.startDate,
+      this.endDate,
+      this.usedCount,
+      this.suppliersId,
+      this.sTypename});
+
+  ScopedPromotions.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    name = json['name'];
+    type = json['type'];
+    isActive = json['is_active'];
+    stackable = json['stackable'];
+    config =
+        json['config'] != null ? new Config.fromJson(json['config']) : null;
+    appliesToAllProducts = json['applies_to_all_products'];
+    categoryId = json['category_id'];
+    brandId = json['brand_id'];
+    startDate = json['start_date'];
+    endDate = json['end_date'];
+    usedCount = json['used_count'];
+    suppliersId = json['suppliers_id'];
+    sTypename = json['__typename'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['id'] = this.id;
+    data['name'] = this.name;
+    data['type'] = this.type;
+    data['is_active'] = this.isActive;
+    data['stackable'] = this.stackable;
+    if (this.config != null) {
+      data['config'] = this.config!.toJson();
+    }
+    data['applies_to_all_products'] = this.appliesToAllProducts;
+    data['category_id'] = this.categoryId;
+    data['brand_id'] = this.brandId;
+    data['start_date'] = this.startDate;
+    data['end_date'] = this.endDate;
+    data['used_count'] = this.usedCount;
+    data['suppliers_id'] = this.suppliersId;
+    data['__typename'] = this.sTypename;
     return data;
   }
 }
@@ -61,6 +146,9 @@ class Supplies {
   dynamic specifications;
   String? status;
   String? productStatus;
+  String? priceType;
+  String? productType;
+
   String? supplyBrandId;
   SupplyBrand? supplyBrand;
   String? supplyCategoryId;
@@ -73,6 +161,7 @@ class Supplies {
   String? dentalSuppliersId;
   DentalSupplier? dentalSupplier;
   List<JSupplyDealsSupplies>? jSupplyDealsSupplies;
+  List<SupplyPromotionItems>? supplyPromotionItems;
   Image? docMsds;
   Image? docSpecSheet;
   Image? docBrochure;
@@ -98,6 +187,8 @@ class Supplies {
       this.specifications,
       this.status,
       this.productStatus,
+      this.priceType,
+      this.productType,
       this.supplyBrandId,
       this.supplyBrand,
       this.supplyCategoryId,
@@ -107,6 +198,7 @@ class Supplies {
       this.dentalSuppliersId,
       this.dentalSupplier,
       this.jSupplyDealsSupplies,
+       this.supplyPromotionItems,
       this.productCondition,
       this.supplyCategory,
       this.supplySubCategory,
@@ -143,6 +235,8 @@ class Supplies {
     specifications = json['specifications'];
     status = json['status']?.toString();
     productStatus = json['product_status']?.toString();
+    priceType = json['price_type']?.toString();
+    productType = json['product_type']?.toString();
     supplyBrandId = json['supply_brand_id']?.toString();
     supplyBrand = json['supply_brand'] != null && json['supply_brand'] is Map
         ? SupplyBrand.fromJson(json['supply_brand'] as Map<String, dynamic>)
@@ -198,6 +292,12 @@ class Supplies {
     docWarranty = json['doc_warranty'] != null
         ? new Image.fromJson(json['doc_warranty'])
         : null;
+    if (json['supply_promotion_items'] != null) {
+      supplyPromotionItems = <SupplyPromotionItems>[];
+      json['supply_promotion_items'].forEach((v) {
+        supplyPromotionItems!.add(new SupplyPromotionItems.fromJson(v));
+      });
+    }
 
     sTypename = json['__typename']?.toString();
   }
@@ -225,6 +325,8 @@ class Supplies {
     data['specifications'] = this.specifications;
     data['status'] = this.status;
     data['product_status'] = this.productStatus;
+    data['price_type'] = this.priceType;
+    data['product_type'] = this.productType;
     data['supply_brand_id'] = this.supplyBrandId;
     if (this.supplyBrand != null) {
       data['supply_brand'] = this.supplyBrand?.toJson();
@@ -264,10 +366,16 @@ class Supplies {
     if (this.docWarranty != null) {
       data['doc_warranty'] = this.docWarranty?.toJson();
     }
+     if (this.supplyPromotionItems != null) {
+      data['supply_promotion_items'] =
+          this.supplyPromotionItems!.map((v) => v.toJson()).toList();
+    }
     data['__typename'] = this.sTypename;
     return data;
   }
 }
+
+
 
 class Image {
   String? url;
@@ -323,11 +431,11 @@ class Image {
 }
 
 class SeoMetadata {
-  Null image;
-  Null title;
-  Null keywords;
-  Null description;
-  Null altTextOfImage;
+  Null? image;
+  String? title;
+  String? keywords;
+  String? description;
+  String? altTextOfImage;
 
   SeoMetadata(
       {this.image,
@@ -382,7 +490,7 @@ class SupplyVariants {
   String? createdAt;
   String? updatedAt;
   String? actualPrice;
-  String? attributes;
+  List<dynamic>? attributes;
   int? availableStock;
   String? color;
   String? details;
@@ -391,12 +499,14 @@ class SupplyVariants {
   String? moreImages;
   String? priceUnit;
   dynamic sellingPrice;
+  dynamic calaculatedPrice;
   String? specifications;
   String? status;
   String? stockUnit;
   String? supplyId;
   String? title;
   String? video;
+  String? skuCode;
   SupplyReviewsAggregate? supplyReviewsAggregate;
   String? sTypename;
 
@@ -414,12 +524,14 @@ class SupplyVariants {
       this.moreImages,
       this.priceUnit,
       this.sellingPrice,
+      this.calaculatedPrice,
       this.specifications,
       this.status,
       this.stockUnit,
       this.supplyId,
       this.title,
       this.video,
+      this.skuCode,
       this.supplyReviewsAggregate,
       this.sTypename});
 
@@ -428,7 +540,10 @@ class SupplyVariants {
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
     actualPrice = json['actual_price'];
-    attributes = json['attributes'];
+    calaculatedPrice = json['calculated_price'];
+    if (json['attributes'] != null) {
+      attributes = List<dynamic>.from(json['attributes']);
+    }
     availableStock = json['available_stock'];
     color = json['color'];
     details = json['details'];
@@ -443,6 +558,7 @@ class SupplyVariants {
     supplyId = json['supply_id'];
     title = json['title'];
     video = json['video'];
+    skuCode = json['sku_code'];
     supplyReviewsAggregate = json['supply_reviews_aggregate'] != null
         ? new SupplyReviewsAggregate.fromJson(json['supply_reviews_aggregate'])
         : null;
@@ -455,7 +571,10 @@ class SupplyVariants {
     data['created_at'] = this.createdAt;
     data['updated_at'] = this.updatedAt;
     data['actual_price'] = this.actualPrice;
-    data['attributes'] = this.attributes;
+    data['calculated_price'] = this.calaculatedPrice;
+    if (this.attributes != null) {
+      data['attributes'] = this.attributes;
+    }
     data['available_stock'] = this.availableStock;
     data['color'] = this.color;
     data['details'] = this.details;
@@ -470,6 +589,7 @@ class SupplyVariants {
     data['supply_id'] = this.supplyId;
     data['title'] = this.title;
     data['video'] = this.video;
+    data['sku_code'] = this.skuCode;
     if (this.supplyReviewsAggregate != null) {
       data['supply_reviews_aggregate'] = this.supplyReviewsAggregate?.toJson();
     }

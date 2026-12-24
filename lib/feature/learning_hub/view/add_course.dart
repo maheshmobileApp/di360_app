@@ -3,7 +3,6 @@ import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/common/validations/validate_mixin.dart';
 import 'package:di360_flutter/core/api_constants.dart';
 import 'package:di360_flutter/core/app_mixin.dart';
-import 'package:di360_flutter/feature/job_create/view/job_location_view.dart';
 import 'package:di360_flutter/feature/job_create/widgets/custom_date_picker.dart';
 import 'package:di360_flutter/feature/job_create/widgets/custom_dropdown.dart';
 import 'package:di360_flutter/feature/job_create/widgets/custom_time_picker.dart';
@@ -548,7 +547,7 @@ class AddCourse extends StatelessWidget
 
   Future<void> getPlaceDetails(
       String placeId, NewCourseViewModel jobCreateVM) async {
-    final String apiKey = ApiConst.staticGoogleAPIKey;;
+    final String apiKey = ApiConst.staticGoogleAPIKey;
     final String url =
         "https://maps.googleapis.com/maps/api/place/details/json?place_id=$placeId&key=$apiKey";
 

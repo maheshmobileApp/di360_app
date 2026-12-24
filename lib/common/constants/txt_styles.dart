@@ -39,7 +39,7 @@ class TextStyles {
         fontSize: fontSize ?? 12,
         color: color,
         fontFamily: dmSansFamily,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
         decoration: decoration);
   }
 

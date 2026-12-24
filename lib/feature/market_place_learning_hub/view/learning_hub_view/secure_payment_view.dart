@@ -19,12 +19,15 @@ class SecurePaymentView extends StatelessWidget {
   Future<void> _handlePayment(
       BuildContext context, MarketPlaceLearningHubViewModel vm) async {
     final clientSecret = vm.courseBookingRes?.clientSecret ?? '';
+    final stripeAccountId = vm.courseBookingRes?.stripeAccountId ?? '';
     if (clientSecret.isEmpty) {
       scaffoldMessenger('Payment session not found. Please try again.');
       return;
     }
 
     try {
+      Stripe.stripeAccountId =
+          stripeAccountId.isNotEmpty ? stripeAccountId : null;
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
           paymentIntentClientSecret: clientSecret,
