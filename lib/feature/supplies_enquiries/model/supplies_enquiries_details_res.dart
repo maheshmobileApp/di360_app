@@ -98,7 +98,7 @@ class SupplyEnquiriesByPk {
   String? message;
   List<Attachments>? attachments;
   String? reply;
-  Null? replyAttachments;
+    List<Attachments>?replyAttachments;
   String? type;
   String? dentalSupplierId;
   DentalSupplier? dentalSupplier;
@@ -148,7 +148,12 @@ class SupplyEnquiriesByPk {
       });
     }
     reply = json['reply'];
-    replyAttachments = json['reply_attachments'];
+    if (json['reply_attachments'] != null) {
+      replyAttachments = <Attachments>[];
+      json['reply_attachments'].forEach((v) {
+        replyAttachments!.add(new Attachments.fromJson(v));
+      });
+    }
     type = json['type'];
     dentalSupplierId = json['dental_supplier_id'];
     dentalSupplier = json['dental_supplier'] != null
@@ -184,7 +189,9 @@ class SupplyEnquiriesByPk {
       data['attachments'] = this.attachments!.map((v) => v.toJson()).toList();
     }
     data['reply'] = this.reply;
-    data['reply_attachments'] = this.replyAttachments;
+    if (this.replyAttachments != null) {
+      data['reply_attachments'] = this.replyAttachments!.map((v) => v.toJson()).toList();
+    }
     data['type'] = this.type;
     data['dental_supplier_id'] = this.dentalSupplierId;
     if (this.dentalSupplier != null) {

@@ -55,7 +55,7 @@ Widget _productDetails(SupplyEnquiriesByPk? data, BuildContext context) {
                 "Sub Category", data?.supply?.supplySubCategory?.name ?? ""),
             _textWidget("Price",
                 data?.supplyVariant?.sellingPrice?.toStringAsFixed(0) ?? ""),
-            _image(data?.supply?.image?.firstOrNull?.url ?? "",  context)
+            _image(data?.supply?.image?.firstOrNull?.url ?? "", context)
           ],
         ),
       ),
@@ -74,17 +74,59 @@ Widget _productDetails(SupplyEnquiriesByPk? data, BuildContext context) {
                 style: TextStyles.clashSemiBold(fontSize: 16)),
             const SizedBox(height: 10),
             _textWidget("Message", data?.message ?? ""),
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: data?.attachments?.length ?? 0,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: _image(data?.attachments?[index].url ?? "",  context),
-                );
-              },
-            )
+            _textWidget("Reply", data?.reply ?? ""),
+            if (data?.attachments?.length != 0)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Attachments",
+                    style: TextStyles.clashSemiBold(fontSize: 14)),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: data?.attachments?.length ?? 0,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2, // 2 images per row
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 1,
+                  ),
+                  itemBuilder: (context, index) {
+                    return _image(
+                      data?.attachments?[index].url ?? "",
+                      context,
+                    );
+                  },
+                ),
+              ],
+            ),
+             const SizedBox(height: 10),
+            if (data?.replyAttachments?.length != 0)
+            Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Text("Reply Attachments",
+                    style: TextStyles.clashSemiBold(fontSize: 14)),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: data?.replyAttachments?.length ?? 0,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2, // 2 images per row
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 1,
+                  ),
+                  itemBuilder: (context, index) {
+                    return _image(
+                      data?.replyAttachments?[index].url ?? "",
+                      context,
+                    );
+                  },
+                )
+              ],
+            ),
           ],
         ),
       )

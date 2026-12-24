@@ -58,10 +58,10 @@ class _SuppliesEnquiriesViewState extends State<SuppliesEnquiriesView> {
     return Scaffold(
       backgroundColor: AppColors.whiteColor,
       appBar: AppBarWidget(
-          title: "Enquiries",
+          title: "My Enquiries",
           notification: false,
           logo: false,
-          searchWidget: true,
+          searchWidget: false,
           searchBarOpen: true,
           /*filterWidget: Row(
             children: [
