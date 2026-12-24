@@ -1,6 +1,7 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
+import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/widgets/app_button.dart';
 import 'package:di360_flutter/widgets/appbar_title_back_icon_widget.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +16,9 @@ class OrderSuccessScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppbarTitleBackIconWidget(
           title: '',
-          backAction: () {},
+          backAction: () {
+            scaffoldMessenger("Click on Continue Shopping");
+          },
         ),
         body: Center(
           child: Padding(

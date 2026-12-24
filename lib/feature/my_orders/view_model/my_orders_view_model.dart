@@ -6,6 +6,7 @@ import 'package:di360_flutter/feature/my_orders/model/get_all_dental_suppliers_r
 import 'package:di360_flutter/feature/my_orders/model/view_order_res.dart';
 import 'package:di360_flutter/feature/my_orders/repository/my_orders_repo_impl.dart';
 import 'package:di360_flutter/utils/loader.dart';
+import 'package:di360_flutter/utils/user_role_enum.dart';
 import 'package:flutter/material.dart';
 
 class MyOrdersViewModel extends ChangeNotifier {
@@ -69,6 +70,9 @@ class MyOrdersViewModel extends ChangeNotifier {
     BuildContext context, {
     bool isLoadMore = false,
   }) async {
+    final userId = await LocalStorage.getStringVal(LocalStorageConst.userId);
+    final type = await LocalStorage.getStringVal(LocalStorageConst.type);
+
     if (isLoading || isLoadingMore) return;
     if (isLoadMore && !hasMoreData) return;
 
@@ -104,6 +108,14 @@ class MyOrdersViewModel extends ChangeNotifier {
               : {
                   "status": {"_neq": "DRAFT"}
                 },
+          if (type == UserRole.practice.value)
+            {
+              "dental_practice_id": {"_eq": userId}
+            },
+          if (type == UserRole.professional.value)
+            {
+              "dental_professional_id": {"_eq": userId}
+            },
           if (filterSupplierId != "")
             {
               "suppliers_id": {"_eq": filterSupplierId}

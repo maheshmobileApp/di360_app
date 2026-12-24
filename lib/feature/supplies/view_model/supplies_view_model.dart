@@ -1081,7 +1081,7 @@ class SuppliesViewModel extends ChangeNotifier {
         if (billingType == "NEW" && accountPayType == "no")
           "supplier_account_request_id":
               supplierAccountData?.insertSupplierAccountRequestsOne?.id ?? "",
-        if (billingType == "EXISTING")
+        if (billingType == "EXISTING" || accountPayType == "yes")
           "account_pay_details": {
             "clinic_name": compNameController.text,
             "company_name": compCompanyNameController.text,
