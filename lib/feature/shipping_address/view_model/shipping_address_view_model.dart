@@ -1,4 +1,5 @@
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
+import 'package:di360_flutter/core/google_places_headers.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/shipping_address/model/get_shipping_addresses_professional_res.dart';
 import 'package:di360_flutter/feature/shipping_address/repository/shipping_address_repo_impl.dart';
@@ -6,6 +7,7 @@ import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/utils/loader.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 class ShippingAddressViewModel extends ChangeNotifier {
@@ -36,7 +38,7 @@ class ShippingAddressViewModel extends ChangeNotifier {
   final stateController = TextEditingController();
   final countryController = TextEditingController();
   final postcodeController = TextEditingController();
-   final FocusNode locationFocusNode = FocusNode();
+  final FocusNode locationFocusNode = FocusNode();
 
   void setAddressType(String value) {
     addressType = value;
@@ -288,5 +290,50 @@ class ShippingAddressViewModel extends ChangeNotifier {
     latitude = address.latitude ?? 0.0;
     longitude = address.longitude ?? 0.0;
     notifyListeners();
+  }
+
+  Future<void> getPlaceDetails(String placeId) async {
+    if (placeId.isEmpty) return;
+
+    final response = await Dio().get(
+      'https://places.googleapis.com/v1/places/${Uri.encodeComponent(placeId)}',
+      options: Options(
+        headers: await GooglePlacesHeaders.create(
+          fieldMask: 'addressComponents',
+        ),
+      ),
+    );
+    final data = response.data as Map<String, dynamic>;
+    final components = data['addressComponents'] as List<dynamic>? ?? [];
+
+    String? city;
+    String? state;
+    String? country;
+    String? postalCode;
+    String? landmark;
+
+    for (final value in components) {
+      final component = value as Map<String, dynamic>;
+      final types = component['types'] as List<dynamic>? ?? [];
+      final name = component['longText'] as String?;
+
+      if (types.contains('administrative_area_level_2')) {
+        city = name;
+      } else if (types.contains('administrative_area_level_1')) {
+        state = name;
+      } else if (types.contains('country')) {
+        country = name;
+      } else if (types.contains('postal_code')) {
+        postalCode = name;
+      } else if (types.contains('locality')) {
+        landmark = name;
+      }
+    }
+
+    cityController.text = city ?? '';
+    stateController.text = state ?? '';
+    countryController.text = country ?? '';
+    postcodeController.text = postalCode ?? '';
+    landmarkController.text = landmark ?? "";
   }
 }

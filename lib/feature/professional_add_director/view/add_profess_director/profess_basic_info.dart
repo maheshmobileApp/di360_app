@@ -17,7 +17,6 @@ import 'package:di360_flutter/widgets/privacy_visiablity_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:google_places_flutter/model/prediction.dart';
 
 class ProfessBasicInfo extends StatelessWidget
     with BaseContextHelpers, ValidationMixins {
@@ -104,15 +103,14 @@ class ProfessBasicInfo extends StatelessWidget
           AddressAutoFillWidget(
             controller: professDirectorVM.addressController,
             focusNode: addDirectorVM.addressFocusNode,
-            getPlaceDetailWithLatLng: (Prediction prediction) {
-              professDirectorVM.latitude =
-                  prediction.lat != null ? double.parse(prediction.lat!) : null;
-              professDirectorVM.longitude =
-                  prediction.lng != null ? double.parse(prediction.lng!) : null;
+            title: 'Address',
+            itemClick: (prediction) {
+              debugPrint('Selected Address: ${prediction.description}');
+              debugPrint('Place ID: ${prediction.placeId}');
             },
-            itemClick: (Prediction prediction) {
-              professDirectorVM.addressController.text =
-                  prediction.description ?? '';
+            getPlaceDetailWithLatLng: (prediction) {
+              debugPrint('Latitude: ${prediction.latitude}');
+              debugPrint('Longitude: ${prediction.longitude}');
             },
           ),
           addVertical(20),

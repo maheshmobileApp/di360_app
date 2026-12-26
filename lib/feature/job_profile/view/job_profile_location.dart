@@ -13,7 +13,6 @@ import 'package:google_places_flutter/model/place_type.dart';
 import 'package:google_places_flutter/model/prediction.dart';
 import 'package:provider/provider.dart';
 
-
 class JobProfileLocation extends StatelessWidget
     with BaseContextHelpers, ValidationMixins {
   const JobProfileLocation({super.key});
@@ -65,7 +64,7 @@ class JobProfileLocation extends StatelessWidget
                           GooglePlaceAutoCompleteTextField(
                             textEditingController:
                                 jobProfileVM.locationController,
-                            googleAPIKey: ApiConst.staticGoogleAPIKey,
+                            googleAPIKey: ApiConst.googleAPIKey,
                             inputDecoration: InputDecoration(
                               hintText: "Search Location",
                               hintStyle: TextStyles.regular4(
@@ -167,7 +166,7 @@ class JobProfileLocation extends StatelessWidget
 
   Future<void> getPlaceDetails(
       String placeId, JobProfileCreateViewModel jobProfileVM) async {
-    final String apiKey = ApiConst.staticGoogleAPIKey;
+    final String apiKey = ApiConst.googleAPIKey;
     final String url =
         "https://maps.googleapis.com/maps/api/place/details/json?place_id=$placeId&key=$apiKey";
 

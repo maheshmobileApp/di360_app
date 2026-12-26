@@ -14,7 +14,6 @@ import 'package:di360_flutter/widgets/input_text_feild.dart';
 import 'package:di360_flutter/widgets/phone_prefix_drodown.dart';
 import 'package:di360_flutter/widgets/privacy_visiablity_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:google_places_flutter/model/prediction.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -131,7 +130,7 @@ class AddDirectorBasicInfo extends StatelessWidget
             validator: validateEmail,
             controller: addDirectorVM.businessEmailCntr,
           ),
-         /* addVertical(20),
+          /* addVertical(20),
           InputTextField(
             hintText: "Enter Alternate Phone Number",
             title: " Alternate Phone Number ",
@@ -144,11 +143,14 @@ class AddDirectorBasicInfo extends StatelessWidget
           AddressAutoFillWidget(
             controller: addDirectorVM.addressController,
             focusNode: addDirectorVM.addressFocusNode,
-            getPlaceDetailWithLatLng: (Prediction prediction) {
-              addDirectorVM.latitude =
-                  prediction.lat != null ? double.parse(prediction.lat!) : null;
-              addDirectorVM.longitude =
-                  prediction.lng != null ? double.parse(prediction.lng!) : null;
+            title: 'Address',
+            itemClick: (prediction) {
+              debugPrint('Selected Address: ${prediction.description}');
+              debugPrint('Place ID: ${prediction.placeId}');
+            },
+            getPlaceDetailWithLatLng: (prediction) {
+              debugPrint('Latitude: ${prediction.latitude}');
+              debugPrint('Longitude: ${prediction.longitude}');
             },
           ),
           addVertical(20),
@@ -179,11 +181,12 @@ class AddDirectorBasicInfo extends StatelessWidget
           ),
           addVertical(20),
           InputTextField(
-              hintText: "Enter your text here",
-              maxLength: 500,
-              maxLines: 5,
-              title: "Description",
-              controller: addDirectorVM.descController,),
+            hintText: "Enter your text here",
+            maxLength: 500,
+            maxLines: 5,
+            title: "Description",
+            controller: addDirectorVM.descController,
+          ),
         ],
       ),
     ));

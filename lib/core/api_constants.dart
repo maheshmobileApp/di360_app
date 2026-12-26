@@ -14,8 +14,8 @@ class ApiConst {
   static const String _googleMapAPIKeyIOS =
       "AIzaSyA5vRiUsDawykjIT0GpCKgJ_20f-6eHWFA";
 
-  static const String staticGoogleAPIKey =
-      "AIzaSyAQ6RHTkmhYqcy04ONj52cMhntKBQrIC7I";
+  /*static const String staticGoogleAPIKey =
+      "AIzaSyAQ6RHTkmhYqcy04ONj52cMhntKBQrIC7I";*/
 
       
 

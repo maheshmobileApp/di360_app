@@ -10,13 +10,11 @@ import 'package:di360_flutter/feature/supplies/widgets/address_type_radio_button
 import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
+import 'package:di360_flutter/widgets/address_auto_fill_widget.dart';
 import 'package:di360_flutter/widgets/custom_button.dart';
 import 'package:di360_flutter/widgets/input_text_feild.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:google_places_flutter/google_places_flutter.dart';
-import 'package:google_places_flutter/model/place_type.dart';
-import 'package:google_places_flutter/model/prediction.dart';
 import 'package:provider/provider.dart';
 
 class AddNewsAddressView extends StatelessWidget with ValidationMixins {
@@ -61,14 +59,14 @@ class AddNewsAddressView extends StatelessWidget with ValidationMixins {
                       fontSize: 16, color: AppColors.primaryColor),
                 ),
                 if (userType == UserRole.practice.value)
-                InputTextField(
-                  controller: vm.practiceNameController,
-                  hintText: "Enter practice name",
-                  keyboardType: TextInputType.name,
-                  title: "Practice Name",
-                  maxLength: 70,
-                  isRequired: true,
-                ),
+                  InputTextField(
+                    controller: vm.practiceNameController,
+                    hintText: "Enter practice name",
+                    keyboardType: TextInputType.name,
+                    title: "Practice Name",
+                    maxLength: 70,
+                    isRequired: true,
+                  ),
                 SizedBox(height: 6),
                 InputTextField(
                   controller: vm.nameController,
@@ -96,86 +94,16 @@ class AddNewsAddressView extends StatelessWidget with ValidationMixins {
                       fontSize: 16, color: AppColors.primaryColor),
                 ),
                 SizedBox(height: 6),
-                /*InputTextField(
+                AddressAutoFillWidget(
                   controller: vm.locationController,
-                  hintText: "Enter location",
-                  keyboardType: TextInputType.name,
-                  title: "Location",
-                  maxLength: 70,
-                  isRequired: true,
-                ),*/
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Location',
-                          style: TextStyles.regular3(color: AppColors.black),
-                        ),
-                        Text(
-                          ' *',
-                          style: TextStyle(
-                              color: Colors.red, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 10),
-                    GooglePlaceAutoCompleteTextField(
-                      focusNode: vm.locationFocusNode,
-                      textEditingController: vm.locationController,
-                      googleAPIKey: ApiConst.staticGoogleAPIKey,
-                      inputDecoration: InputDecoration(
-                        hintText: "Search Location",
-                        hintStyle:
-                            TextStyles.regular4(color: AppColors.dropDownHint),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 10),
-                        isDense: true,
-                      ),
-                      debounceTime: 800, // default 600 ms,
-                      // countries: ["in", "fr"], // optional by default null is set
-                      isLatLngRequired:
-                          true, // if you required coordinates from place detail
-                      getPlaceDetailWithLatLng: (Prediction
-                          prediction) {}, // this callback is called when isLatLngRequired is true
-                      itemClick: (Prediction prediction) async {
-                        final placeId = prediction.placeId;
-                        if (placeId != null) {
-                          await getPlaceDetails(placeId, vm);
-                        }
-                      },
-                      // if we want to make custom list item builder
-                      itemBuilder: (context, index, Prediction prediction) {
-                        return Container(
-                          color: AppColors.whiteColor,
-                          padding: EdgeInsets.all(10),
-                          child: Row(
-                            children: [
-                              Icon(Icons.location_on),
-                              SizedBox(
-                                width: 7,
-                              ),
-                              Expanded(
-                                  child: Text("${prediction.description ?? ""}"))
-                            ],
-                          ),
-                        );
-                      },
-                      // want to show close icon
-                      isCrossBtnShown: true,
-                      // optional container padding
-                      containerHorizontalPadding: 10,
-                      // place type
-                      placeType: PlaceType.geocode,
-                      // keyboard type (defaults to TextInputType.streetAddress)
-                      // keyboardType: TextInputType.text, // optional - defaults to streetAddress for better address input
-                    ),
-                  ],
+                  focusNode: vm.locationFocusNode,
+                  title: 'Address',
+                  itemClick: (prediction) =>
+                      vm.getPlaceDetails(prediction.placeId),
+                  getPlaceDetailWithLatLng: (prediction) {
+                    debugPrint('Latitude: ${prediction.latitude}');
+                    debugPrint('Longitude: ${prediction.longitude}');
+                  },
                 ),
                 SizedBox(height: 6),
                 InputTextField(
@@ -285,7 +213,7 @@ class AddNewsAddressView extends StatelessWidget with ValidationMixins {
   }
 
   Future<void> getPlaceDetails(String placeId, SuppliesViewModel vm) async {
-    final String apiKey = ApiConst.staticGoogleAPIKey;
+    final String apiKey = ApiConst.googleAPIKey;
     ;
     final String url =
         "https://maps.googleapis.com/maps/api/place/details/json?place_id=$placeId&key=$apiKey";

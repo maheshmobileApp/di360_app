@@ -222,7 +222,7 @@ class AddCourse extends StatelessWidget
                     SizedBox(height: 10),
                     GooglePlaceAutoCompleteTextField(
                       textEditingController: jobCreateVM.addressController,
-                      googleAPIKey: ApiConst.staticGoogleAPIKey,
+                      googleAPIKey: ApiConst.googleAPIKey,
                       inputDecoration: InputDecoration(
                         hintText: "Search Location",
                         hintStyle:
@@ -547,7 +547,7 @@ class AddCourse extends StatelessWidget
 
   Future<void> getPlaceDetails(
       String placeId, NewCourseViewModel jobCreateVM) async {
-    final String apiKey = ApiConst.staticGoogleAPIKey;
+    final String apiKey = ApiConst.googleAPIKey;
     final String url =
         "https://maps.googleapis.com/maps/api/place/details/json?place_id=$placeId&key=$apiKey";
 

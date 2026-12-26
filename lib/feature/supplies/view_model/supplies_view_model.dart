@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
+import 'package:di360_flutter/core/google_places_headers.dart';
 import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/learning_hub/model_class/new_course_model.dart';
@@ -28,6 +29,7 @@ import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/utils/loader.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 class SuppliesViewModel extends ChangeNotifier {
@@ -1773,5 +1775,50 @@ class SuppliesViewModel extends ChangeNotifier {
   void clearEnquiry() {
     messageController.text = "";
     selectedAttachments = null;
+  }
+
+  Future<void> getPlaceDetails(String placeId) async {
+    if (placeId.isEmpty) return;
+
+    final response = await Dio().get(
+      'https://places.googleapis.com/v1/places/${Uri.encodeComponent(placeId)}',
+      options: Options(
+        headers: await GooglePlacesHeaders.create(
+          fieldMask: 'addressComponents',
+        ),
+      ),
+    );
+    final data = response.data as Map<String, dynamic>;
+    final components = data['addressComponents'] as List<dynamic>? ?? [];
+
+    String? city;
+    String? state;
+    String? country;
+    String? postalCode;
+    String? landmark;
+
+    for (final value in components) {
+      final component = value as Map<String, dynamic>;
+      final types = component['types'] as List<dynamic>? ?? [];
+      final name = component['longText'] as String?;
+
+      if (types.contains('administrative_area_level_2')) {
+        city = name;
+      } else if (types.contains('administrative_area_level_1')) {
+        state = name;
+      } else if (types.contains('country')) {
+        country = name;
+      } else if (types.contains('postal_code')) {
+        postalCode = name;
+      } else if (types.contains('locality')) {
+        landmark = name;
+      }
+    }
+
+    cityController.text = city ?? '';
+    stateController.text = state ?? '';
+    countryController.text = country ?? '';
+    postcodeController.text = postalCode ?? '';
+    landmarkController.text = landmark ?? '';
   }
 }
