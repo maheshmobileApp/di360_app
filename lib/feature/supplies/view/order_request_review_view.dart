@@ -65,11 +65,24 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
               )
               .id;
 
-      return product.supply?.supplyPromotionItems?.any(
-            (item) =>
-                item.supplyPromotion?.isActive == true &&
-                item.supplyPromotion?.type == PromotionType.buyXGetYFree.value,
-          ) ??
+      if (appliedPromotionId == null || appliedPromotionId.isEmpty) {
+        return false;
+      }
+
+      final promotionItem = product.supply?.supplyPromotionItems?.where((item) {
+        final promotion = item.supplyPromotion;
+        return (item.promotionId == appliedPromotionId ||
+                promotion?.id == appliedPromotionId) &&
+            promotion?.isActive == true &&
+            promotion?.type == PromotionType.buyXGetYFree.value;
+      }).firstOrNull;
+      final quantity = product.quantity ?? 0;
+
+      return promotionItem?.supplyPromotion?.config?.tiers?.any((tier) {
+            final buyQty = (tier.buyQty as num?)?.toInt() ?? 0;
+            final freeQty = (tier.freeQty as num?)?.toInt() ?? 0;
+            return buyQty > 0 && quantity >= buyQty && freeQty > 0;
+          }) ??
           false;
     });
     final supplier = proceedItems.isNotEmpty
@@ -140,7 +153,9 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                                   Builder(
                                     builder: (context) {
                                       final item = proceedItems[index];
-                                      final line = lines?[index];
+                                      final line = lines!.firstWhere(
+                                        (a) => a.name == item.supply?.name,
+                                      );
                                       return SelectedItemCard(
                                         scopedPromotions: scopedPromotions,
                                         line: line,
@@ -269,7 +284,8 @@ class _OrderRequestReviewViewState extends State<OrderRequestReviewView> {
                             if (vm.selectedAddressId != "") {
                               await vm.onlinePayment(context);
                             } else {
-                              scaffoldMessenger("Please select delivery address");
+                              scaffoldMessenger(
+                                  "Please select delivery address");
                             }
                           } else {
                             if (!vm.checkPaymentDetails()) return;

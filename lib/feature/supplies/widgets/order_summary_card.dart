@@ -152,7 +152,8 @@ _appliedPromotions(List<Lines>? lines, List<SupplyCarts> supplyCarts) {
           .toList() ??
       [];
   final freeItemsSummary = _getFreeItemsSummary(supplyCarts);
-  if (listOfPromotions.isEmpty && freeItemsSummary == null) {
+  if (listOfPromotions.isEmpty &&
+      (freeItemsSummary == null || freeItemsSummary.eligible == 0)) {
     return const SizedBox.shrink();
   }
 
@@ -197,7 +198,7 @@ _appliedPromotions(List<Lines>? lines, List<SupplyCarts> supplyCarts) {
               ],
             );
           }),
-          if (freeItemsSummary != null)
+          if (freeItemsSummary != null && freeItemsSummary.eligible != 0)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

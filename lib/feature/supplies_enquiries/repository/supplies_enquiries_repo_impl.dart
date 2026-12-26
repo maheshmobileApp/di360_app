@@ -3,6 +3,7 @@ import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/model/supplies_enquiries_details_res.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/model/supplies_enquiries_res.dart';
+import 'package:di360_flutter/feature/supplies_enquiries/querys/send_reply.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/querys/supplies_enquiries_query.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/querys/supplies_enquiry_detail_view.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/repository/supplies_enquiries_repository.dart';
@@ -27,5 +28,11 @@ class SuppliesEnquiriesRepoImpl implements SuppliesEnquiriesRepository {
     final res =
         await http.query(suppliesEnquiryDetailViewQuery, variables: variables);
     return SuppliesEnquiriesDetailsData.fromJson(res);
+  }
+
+  @override
+  Future<dynamic> sendReply(variables) async {
+    final res = await http.mutation(sendReplyQuery, variables);
+    return res;
   }
 }

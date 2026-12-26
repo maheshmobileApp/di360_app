@@ -116,6 +116,7 @@ import 'package:di360_flutter/feature/supplies/view/supplies_view_options_detail
 import 'package:di360_flutter/feature/supplies/widgets/send_enquiry_screen.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/view/supplies_enquiries_detail_view.dart';
 import 'package:di360_flutter/feature/supplies_enquiries/view/supplies_enquiries_view.dart';
+import 'package:di360_flutter/feature/supplies_enquiries/widgets/send_reply_screen.dart';
 import 'package:di360_flutter/feature/support/view/support_messenger_view.dart';
 import 'package:di360_flutter/feature/support/view/support_view.dart';
 import 'package:di360_flutter/feature/talent_enquiries/view/talent_enquiries_view.dart';
@@ -412,6 +413,15 @@ class Routes {
         return SendEnquiryScreen(
           supplyId: args['supply_id'],
           supplyVariantId: args['supply_variant_id'],
+         
+        );
+      },
+      RouteList.sendReplyScreen: (context) {
+        final args =
+            ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+        return SendReplyScreen(
+          id: args['id'],
+          
          
         );
       },

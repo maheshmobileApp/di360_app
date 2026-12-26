@@ -55,7 +55,7 @@ class SupplyEnquiries {
   DentalSupplier? dentalSupplier;
   String? dentalProfessionalId;
   DentalSupplier? dentalProfessional;
-  Null? dentalPracticeId;
+  String? dentalPracticeId;
   DentalSupplier? dentalPractice;
   String? sTypename;
 
@@ -106,7 +106,9 @@ class SupplyEnquiries {
         ? new DentalSupplier.fromJson(json['dental_professional'])
         : null;
     dentalPracticeId = json['dental_practice_id'];
-    dentalPractice = json['dental_practice'];
+     dentalPractice = json['dental_practice'] != null
+        ? new DentalSupplier.fromJson(json['dental_practice'])
+        : null;
     sTypename = json['__typename'];
   }
 
@@ -137,7 +139,10 @@ class SupplyEnquiries {
       data['dental_professional'] = this.dentalProfessional!.toJson();
     }
     data['dental_practice_id'] = this.dentalPracticeId;
-    data['dental_practice'] = this.dentalPractice;
+    
+     if (this.dentalPractice != null) {
+      data['dental_practice'] = this.dentalPractice!.toJson();
+    }
     data['__typename'] = this.sTypename;
     return data;
   }

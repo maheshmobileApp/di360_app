@@ -29,7 +29,6 @@ import 'package:di360_flutter/utils/loader.dart';
 import 'package:di360_flutter/utils/promotion_type_enum.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 class SuppliesViewModel extends ChangeNotifier {
   final SuppliesRepoImpl repo = SuppliesRepoImpl();
@@ -234,6 +233,11 @@ class SuppliesViewModel extends ChangeNotifier {
 
   void resetQuantity(String productId) {
     _cartQuantity.remove(productId);
+    notifyListeners();
+  }
+
+  void clearCartQuantity() {
+    _cartQuantity.clear();
     notifyListeners();
   }
 
@@ -1397,6 +1401,7 @@ class SuppliesViewModel extends ChangeNotifier {
     selectedPromotions.clear();
     priceRange = const RangeValues(0, 10000);
     priceSelected = false;
+    clearCartQuantity();
     setFilterApplied(false);
     notifyListeners();
   }

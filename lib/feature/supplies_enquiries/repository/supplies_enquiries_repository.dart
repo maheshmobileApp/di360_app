@@ -5,4 +5,5 @@ abstract class SuppliesEnquiriesRepository {
   Future<SuppliesEnquiriesData> getSuppliesEnquiries(dynamic variables);
   Future<SuppliesEnquiriesDetailsData> getSuppliesEnquiriesDetails(
       dynamic variables);
+  Future<dynamic> sendReply(dynamic variables);
 }

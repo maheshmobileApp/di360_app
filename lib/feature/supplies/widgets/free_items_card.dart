@@ -78,7 +78,7 @@ Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
 
       final promotions =
           vm.getPromotionsForScopedPromotionsData?.supplyPromotions ?? [];
-      final appliedPromotionId = promotions
+      final appliedPromotionId = product.supplyPromotionId ?? promotions
           .firstWhere(
             (promotion) =>
                 promotion.suppliersId == product.supply?.dentalSuppliersId &&
@@ -88,8 +88,9 @@ Widget _freeItemsList(List<SupplyCarts> supplyCarts, SuppliesViewModel vm) {
           .id;
       final promotionItem = product.supply?.supplyPromotionItems?.firstWhere(
         (item) =>
-            /*item.promotionId == appliedPromotionId &&
-                  item.supplyPromotion?.id == appliedPromotionId &&*/
+            appliedPromotionId != null &&
+            (item.promotionId == appliedPromotionId ||
+                item.supplyPromotion?.id == appliedPromotionId) &&
             item.supplyPromotion?.isActive == true &&
             item.supplyPromotion?.type == PromotionType.buyXGetYFree.value,
         orElse: () => SupplyPromotionItems(),

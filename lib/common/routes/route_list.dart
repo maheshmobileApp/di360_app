@@ -139,4 +139,5 @@ class RouteList {
       '/purchasedOrderItemsFilterView';
   static const String orderSuccessScreen = '/orderSuccessScreen';
   static const String sendEnquiryScreen = '/sendEnquiryScreen';
+  static const String sendReplyScreen = '/sendReplyScreen';
 }

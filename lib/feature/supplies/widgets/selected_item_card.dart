@@ -49,9 +49,10 @@ class SelectedItemCard extends StatelessWidget {
         ? convertAmount(line?.unitPriceCents ?? 0)
         : convertAmount((line?.unitPriceCents ?? 0) -
             (line?.itemDiscountCents ?? 0) / (line?.quantity ?? 0));
-    final quantity = line?.quantity ?? 0;
+   
 
     final cartItem = item;
+     final quantity = cartItem?.quantity ?? 0;
     final promotionItem = cartItem.supply?.supplyPromotionItems?.firstWhere(
       (item) => item.supplyPromotion?.isActive == true,
       orElse: () => SupplyPromotionItems(),
@@ -382,6 +383,13 @@ _OfferText _offerTextForCard(SupplyPromotion? promotion, int addQty,
   } else if (type == PromotionType.clearanceDiscount.value) {
     return _OfferText("${clearence} % discount applied", isApplied: true);
   } else if (type == PromotionType.buyXGetYFree.value) {
+  if (matchedTierBuyXGetY == null && nextBuyXGetYTier != null) {
+      final quantityNeeded = (nextBuyXGetYTier.buyQty as num).toInt() - addQty;
+      return _OfferText(
+        "Buy another $quantityNeeded to get ${nextBuyXGetYTier.freeQty} free",
+        isApplied: false,
+      );
+    }
     return _OfferText(
       "${freeItemCount} free item selected",
       isApplied: freeItemCount > 0,

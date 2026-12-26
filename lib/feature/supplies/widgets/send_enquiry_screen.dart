@@ -41,7 +41,7 @@ class SendEnquiryScreen extends StatelessWidget {
                   maxLength: 100,
                   isRequired: true,
                   validator: (value) => value == null || value.isEmpty
-                      ? 'Please enter Course name'
+                      ? 'Please enter message'
                       : null,
                 ),
                 const SizedBox(height: 10),
