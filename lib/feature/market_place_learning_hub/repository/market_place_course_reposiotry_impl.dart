@@ -113,6 +113,7 @@ class MarketPlaceCourseRepositoryImpl implements MarketPlaceCourseRepository {
     final communityPlayload = {
       "limit": limit,
       "offset": offset,
+      "loginId": userId,
       "where": {
         "_and": [
           {

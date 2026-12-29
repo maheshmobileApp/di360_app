@@ -57,7 +57,7 @@ class ContactInfo extends StatelessWidget
               controller: viewProfileVM.addressController,
               focusNode: viewProfileVM.addressFocusNode1,
               itemClick: (val) async =>
-                  await viewProfileVM.getPlaceDetails(val.placeId ?? '')),
+                  await viewProfileVM.getPlaceDetails(val.placeId)),
           addVertical(10),
           InputTextField(
               controller: viewProfileVM.addressLineOneController,
