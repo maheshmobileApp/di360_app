@@ -4,6 +4,7 @@ import 'package:di360_flutter/common/constants/local_storage_const.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/common/validations/validate_mixin.dart';
 import 'package:di360_flutter/core/api_constants.dart';
+import 'package:di360_flutter/core/google_places_headers.dart';
 import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/add_directors/model/get_business_type_res.dart';
@@ -436,7 +437,7 @@ class AddDirectoryViewModel extends ChangeNotifier with ValidationMixins {
     ABNNumberController.text = data?.abnNumber ?? '';
     alternateNumberController.text = data?.altPhone ?? '';
     addressController.text = data?.address ?? '';
-    businessPhoneCntr.text = data?.mobileNumber?? "";
+    businessPhoneCntr.text = data?.mobileNumber ?? "";
     notifyListeners();
   }
 
@@ -647,7 +648,8 @@ class AddDirectoryViewModel extends ChangeNotifier with ValidationMixins {
     var logo = logoFile == null
         ? getBasicInfoData.first.logo
         : await addDirectorRepositoryImpl.http.uploadImage(logoFile?.path);
-    final logoUrl = logoFile == null ? getBasicInfoData.first.logo?.url : logo["url"];
+    final logoUrl =
+        logoFile == null ? getBasicInfoData.first.logo?.url : logo["url"];
     var banner = bannerFile == null
         ? null
         : await addDirectorRepositoryImpl.http.uploadImage(bannerFile?.path);
@@ -751,7 +753,8 @@ class AddDirectoryViewModel extends ChangeNotifier with ValidationMixins {
       Loaders.circularHideLoader(context);
       scaffoldMessenger('Updated Basic Information successfully');
       await updateRecord(logo);
-      await LocalStorage.setStringVal(LocalStorageConst.profilePic, logoUrl ?? "");
+      await LocalStorage.setStringVal(
+          LocalStorageConst.profilePic, logoUrl ?? "");
       await LocalStorage.setStringVal(
           LocalStorageConst.professionId, selectedBusineestype?.id ?? "");
     } else {
@@ -1380,41 +1383,41 @@ class AddDirectoryViewModel extends ChangeNotifier with ValidationMixins {
   }
 
   Future<void> getPlaceDetails(String placeId) async {
-    final String apiKey = ApiConst.staticGoogleAPIKey;
-    final String url =
-        "https://maps.googleapis.com/maps/api/place/details/json?place_id=$placeId&key=$apiKey";
+    if (placeId.isEmpty) return;
 
-    try {
-      final response = await Dio().get(url);
+    final response = await Dio().get(
+      'https://places.googleapis.com/v1/places/${Uri.encodeComponent(placeId)}',
+      options: Options(
+        headers: await GooglePlacesHeaders.create(
+          fieldMask: 'addressComponents',
+        ),
+      ),
+    );
+    final data = response.data as Map<String, dynamic>;
+    final components = data['addressComponents'] as List<dynamic>? ?? [];
 
-      if (response.statusCode == 200) {
-        final data = response.data;
+    String? city;
+    String? state;
+    String? country;
+    String? postalCode;
+    String? landmark;
 
-        if (data["status"] == "OK") {
-          final result = data["result"];
+    for (final value in components) {
+      final component = value as Map<String, dynamic>;
+      final types = component['types'] as List<dynamic>? ?? [];
+      final name = component['longText'] as String?;
 
-          String? city;
-          String? state;
-          String? country;
-          String? postalCode;
-
-          for (var component in result["address_components"]) {
-            var types = component["types"] as List;
-            if (types.contains("locality")) {
-              city = component["long_name"];
-            } else if (types.contains("administrative_area_level_1")) {
-              state = component["long_name"];
-            } else if (types.contains("country")) {
-              country = component["long_name"];
-            } else if (types.contains("postal_code")) {
-              postalCode = component["long_name"];
-            }
-          }
-
-          teamLocationCntr.text = city ?? '';
-          
-        } else {}
+      if (types.contains('administrative_area_level_2')) {
+        city = name;
+      } else if (types.contains('administrative_area_level_1')) {
+        state = name;
+      } else if (types.contains('country')) {
+        country = name;
+      } else if (types.contains('postal_code')) {
+        postalCode = name;
+      } else if (types.contains('locality')) {
+        landmark = name;
       }
-    } catch (e) {}
+    }
   }
 }

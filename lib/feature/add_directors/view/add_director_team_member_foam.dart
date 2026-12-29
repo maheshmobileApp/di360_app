@@ -168,7 +168,7 @@ class _AddDirectorTeamMemberFoamState extends State<AddDirectorTeamMemberFoam>
               controller: AddDirectorVM.teamLocationCntr,
               focusNode: AddDirectorVM.locationFocusNode,
               itemClick: (val) async =>
-                  await AddDirectorVM.getPlaceDetails(val.placeId ?? '')),
+                  await AddDirectorVM.getPlaceDetails(val.placeId)),
         addVertical(12),
         Text("Show in Appointments", style: TextStyles.regular2()),
         addVertical(6),

@@ -2,7 +2,6 @@ import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
-import 'package:di360_flutter/feature/supplies/widgets/app_button.dart';
 import 'package:di360_flutter/feature/supplies/widgets/quantity_stepper.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -40,69 +39,15 @@ class ProductDetailCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(suppliesDetails?.name ?? '',
+                  Text("PRODUCT INFORMATION",
                       style: TextStyles.clashSemiBold(fontSize: 18)),
                   _infoDetailColumn(suppliesDetails),
                   _priceInfoCard(suppliesDetails),
-                  _quantityCard(vm, suppliesDetails?.id ?? ""),
-                  SizedBox(height: 8),
-                  AppButton(
-                    height: 40,
-                    title: "Add to Cart",
-                    prefixIcon: Icons.shopping_cart,
-                    onPressed: () {},
-                  ),
-                  SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppButton(
-                          height: 40,
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-                          title: "Add to Wishlist",
-                          fontSize: 12,
-                          prefixIcon: Icons.favorite,
-                          outlined: true,
-                          backgroundColor: Colors.white,
-                          borderColor: Colors.red.shade300,
-                          textColor: Colors.red,
-                          iconColor: Colors.red,
-                          onPressed: () {},
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: AppButton(
-                          height: 40,
-                          title: "Save for Later",
-                          fontSize: 12,
-                          prefixIcon: Icons.bookmark_border,
-                          outlined: true,
-                          backgroundColor: Colors.white,
-                          borderColor: Colors.grey.shade300,
-                          textColor: Colors.black87,
-                          iconColor: Colors.black87,
-                          onPressed: () {},
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      _iconWithText(Icons.mail_outlined, "Send Enquiry"),
-                      SizedBox(width: 10),
-                      _iconWithText(Icons.share, "Share Product Link"),
-                    ],
-                  ),
                 ]),
           )),
     );
   }
 }
-
 
 _iconWithText(IconData icon, String text) {
   return Row(
@@ -133,39 +78,33 @@ _quantityCard(SuppliesViewModel vm, String supplyId) {
 }
 
 _priceInfoCard(Supplies? suppliesDetails) {
-  return Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  final priceType = suppliesDetails?.priceType ?? "";
+  final prices = (suppliesDetails?.supplyVariants ?? [])
+      .map((v) {
+        final raw =
+            priceType == "exclusive" ? v.calaculatedPrice : v.sellingPrice;
+        return raw is num
+            ? raw.toDouble()
+            : double.tryParse(raw?.toString() ?? '') ?? 0.0;
+      })
+      .where((p) => p > 0)
+      .toList();
+  if (prices.isEmpty) return const SizedBox.shrink();
+  final minPrice = prices.reduce((a, b) => a < b ? a : b);
+  final maxPrice = prices.reduce((a, b) => a > b ? a : b);
+  final isSame = minPrice == maxPrice;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("Price", style: TextStyles.medium2(color: Colors.grey.shade700)),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Text(
-                "AUD ${suppliesDetails?.supplyVariants?.firstOrNull?.sellingPrice ?? 'N/A'}",
-                style: TextStyles.semiBold(
-                    fontSize: 20, color: AppColors.primaryColor),
-              ),
-              Text(" / Piece",
-                  style: TextStyles.medium2(color: Colors.grey.shade700)),
-            ],
-          ),
-        ],
+      SizedBox(
+        height: 6,
       ),
-      Container(
-        decoration: BoxDecoration(
-            color: AppColors.greenColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.greenColor, width: 1)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
-          child: Text("In Stock",
-              style: TextStyles.semiBold(
-                  color: AppColors.greenColor, fontSize: 12)),
-        ),
-      )
+      Text(
+        isSame ? "\$ ${minPrice.toStringAsFixed(2)}" : "\$ ${minPrice.toStringAsFixed(2)} - \$ ${maxPrice.toStringAsFixed(2)}",
+        style: TextStyles.semiBold(fontSize: 20, color: AppColors.primaryColor),
+      ),
+      Text("Price varies by selected size",
+          style: TextStyles.medium2(color: Colors.grey.shade700)),
     ],
   );
 }
@@ -174,6 +113,7 @@ _infoDetailColumn(Supplies? suppliesDetails) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      _infoRow("Product ID", "N/A"),
       _infoRow("Supplier", suppliesDetails?.dentalSupplier?.businessName ?? ''),
       _infoRow("Brand", suppliesDetails?.supplyBrand?.name ?? ''),
       _infoRow("Category", suppliesDetails?.supplyCategory?.name ?? ''),
@@ -187,6 +127,19 @@ _infoRow(String title, String value) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 4.0),
     child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: TextStyles.medium2(color: Colors.grey.shade700)),
+        Text(value, style: TextStyles.bold2()),
+      ],
+    ),
+  );
+}
+
+_varientText(String title, String value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4.0),
+    child: Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(title, style: TextStyles.medium2(color: Colors.grey.shade700)),

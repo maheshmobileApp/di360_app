@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/common/validations/validate_mixin.dart';
-import 'package:di360_flutter/core/api_constants.dart';
+import 'package:di360_flutter/core/google_places_headers.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/add_directors/model/get_business_type_res.dart';
 import 'package:di360_flutter/feature/add_directors/repository/add_director_repository_impl.dart';
@@ -227,7 +227,7 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
   }
 
   void loadPracticeViewProfileData(DentalPracticesByPk? viewProfile) async {
-        print("********practice-logo${viewProfile?.logo?.url}");
+    print("********practice-logo${viewProfile?.logo?.url}");
 
     setDirectoryBusinessTypeId(viewProfile?.directoryBusinessTypeId ?? "");
     setDirectoryExists((viewProfile?.directories?.isNotEmpty == true)
@@ -374,7 +374,8 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
         await updateDirectoryLogo(context, logo);
       }
       logoUrl = logo?['url'] ?? "";
-      await LocalStorage.setStringVal(LocalStorageConst.profilePic, logo?['url'] ?? "");
+      await LocalStorage.setStringVal(
+          LocalStorageConst.profilePic, logo?['url'] ?? "");
       Loaders.circularHideLoader(context);
       notifyListeners();
     }
@@ -408,7 +409,9 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
 
     final variables = {
       "id": id,
-      "dirObj": type == UserRole.professional.value ? {"profile_image": logo }: {"logo": logo}
+      "dirObj": type == UserRole.professional.value
+          ? {"profile_image": logo}
+          : {"logo": logo}
     };
 
     await repo.updateDirectoryLogo(variables);
@@ -421,10 +424,7 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
     final id = await LocalStorage.getStringVal(LocalStorageConst.userId);
     final result = await repo.uploadLogo({
       "id": id,
-      "userImage": {
-        "profile_image":
-            logo
-      }
+      "userImage": {"profile_image": logo}
     });
     Loaders.circularHideLoader(context);
     if (result != null) {
@@ -704,44 +704,48 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
   }
 
   Future<void> getPlaceDetails(String placeId) async {
-    final String apiKey = ApiConst.staticGoogleAPIKey;
-    final String url =
-        "https://maps.googleapis.com/maps/api/place/details/json?place_id=$placeId&key=$apiKey";
+    if (placeId.isEmpty) return;
 
-    try {
-      final response = await Dio().get(url);
+    final response = await Dio().get(
+      'https://places.googleapis.com/v1/places/${Uri.encodeComponent(placeId)}',
+      options: Options(
+        headers: await GooglePlacesHeaders.create(
+          fieldMask: 'addressComponents',
+        ),
+      ),
+    );
+    final data = response.data as Map<String, dynamic>;
+    final components = data['addressComponents'] as List<dynamic>? ?? [];
 
-      if (response.statusCode == 200) {
-        final data = response.data;
+    String? city;
+    String? state;
+    String? country;
+    String? postalCode;
+    String? landmark;
 
-        if (data["status"] == "OK") {
-          final result = data["result"];
+    for (final value in components) {
+      final component = value as Map<String, dynamic>;
+      final types = component['types'] as List<dynamic>? ?? [];
+      final name = component['longText'] as String?;
 
-          String? city;
-          String? state;
-          String? country;
-          String? postalCode;
-
-          for (var component in result["address_components"]) {
-            var types = component["types"] as List;
-            if (types.contains("locality")) {
-              city = component["long_name"];
-            } else if (types.contains("administrative_area_level_1")) {
-              state = component["long_name"];
-            } else if (types.contains("country")) {
-              country = component["long_name"];
-            } else if (types.contains("postal_code")) {
-              postalCode = component["long_name"];
-            }
-          }
-
-          cityController.text = city ?? '';
-          stateController.text = state ?? '';
-          countryController.text = country ?? '';
-          zipCodeController.text = postalCode ?? '';
-        } else {}
+      if (types.contains('administrative_area_level_2')) {
+        city = name;
+      } else if (types.contains('administrative_area_level_1')) {
+        state = name;
+      } else if (types.contains('country')) {
+        country = name;
+      } else if (types.contains('postal_code')) {
+        postalCode = name;
+      } else if (types.contains('locality')) {
+        landmark = name;
       }
-    } catch (e) {}
+    }
+
+    cityController.text = city ?? '';
+    stateController.text = state ?? '';
+    countryController.text = country ?? '';
+    zipCodeController.text = postalCode ?? '';
+    landmarkController.text = landmark ?? '';
   }
 
   Future<void> deleteAccount(BuildContext context) async {
@@ -849,7 +853,7 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
         "phone": '$countryCode${phoneNoController.text}',
         "mobile_number": businessPhoneNoController.text,
         "professionType": selectedBusineestype,
-        "logo" : profileImage,
+        "logo": profileImage,
         "address": addressController.text,
         if (type == UserRole.practice.value) "dental_practice_id": userId,
         if (type == UserRole.supplier.value) "dental_supplier_id": userId,

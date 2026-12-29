@@ -19,10 +19,16 @@ class ProfessionalContactInfo extends StatelessWidget
         padding: const EdgeInsets.all(16.0),
         child: Column(children: [
           AddressAutoFillWidget(
-              controller: viewProfileVM.addressController,
-              focusNode: viewProfileVM.addressFocusNode2,
-              itemClick: (val) async =>
-                  await viewProfileVM.getPlaceDetails(val.placeId ?? '')),
+            controller: viewProfileVM.addressController,
+            focusNode: viewProfileVM.addressFocusNode2,
+            title: 'Address',
+            itemClick: (prediction) =>
+                viewProfileVM.getPlaceDetails(prediction.placeId),
+            getPlaceDetailWithLatLng: (prediction) {
+              debugPrint('Latitude: ${prediction.latitude}');
+              debugPrint('Longitude: ${prediction.longitude}');
+            },
+          ),
           addVertical(10),
           InputTextField(
               controller: viewProfileVM.addressLineOneController,

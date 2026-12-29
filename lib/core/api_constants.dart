@@ -14,8 +14,10 @@ class ApiConst {
   static const String _googleMapAPIKeyIOS =
       "AIzaSyA5vRiUsDawykjIT0GpCKgJ_20f-6eHWFA";
 
-  static const String staticGoogleAPIKey =
-      "AIzaSyAQ6RHTkmhYqcy04ONj52cMhntKBQrIC7I";
+  /*static const String staticGoogleAPIKey =
+      "AIzaSyAQ6RHTkmhYqcy04ONj52cMhntKBQrIC7I";*/
+
+      
 
   static String get googleAPIKey =>
       Platform.isIOS ? _googleMapAPIKeyIOS : _googleMapAPIKeyAndroid;
@@ -34,4 +36,9 @@ class ApiConst {
   static String checkCourse = '/api/v1/course-booking/check';
   static String courseBooking = '/api/v1/course-booking/register';
   static String applyPromoCode = '/api/v1/course-booking/validate-promo';
+  static String checkOutPreview = '/api/v1/supplies-orders/checkout/preview';
+  static String addorder = '/api/v1/supplies-orders/checkout/place';
+  static String onlinePayment =
+      '/api/v1/supplies-orders/checkout/online/prepare';
+  static String getPaymentStatus = "";
 }

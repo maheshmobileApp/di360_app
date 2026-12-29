@@ -147,8 +147,8 @@ class NotificationService {
         break;
       case NotificationType.COURSE:
         () async {
-          final courseVM =
-              Provider.of<MarketPlaceLearningHubViewModel>(context, listen: false);
+          final courseVM = Provider.of<MarketPlaceLearningHubViewModel>(context,
+              listen: false);
           await courseVM.getCourseDetails(context, id);
           navigationService.navigateTo(RouteList.courseDetailScreen);
         }();
@@ -235,6 +235,8 @@ class NotificationService {
       // On iOS, FCM can render the foreground banner itself once presentation
       // options are enabled. Keep local rendering for Android.
       if (Platform.isAndroid) {
+        print("***************Notification recieved $message");
+
         showNotification(
           title: message.notification?.title ?? '',
           body: message.notification?.body ?? '',
@@ -249,6 +251,7 @@ class NotificationService {
       final type =
           message.data['type'] as String? ?? message.notification?.title;
       final id = message.data['id'] as String? ?? '';
+
       if (type != null) {
         // Delay to ensure navigator is ready after app resumes
         WidgetsBinding.instance.addPostFrameCallback((_) {

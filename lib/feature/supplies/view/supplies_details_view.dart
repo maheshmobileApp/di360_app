@@ -1,10 +1,11 @@
 import 'package:di360_flutter/common/constants/app_colors.dart';
 import 'package:di360_flutter/common/constants/txt_styles.dart';
+import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/feature/supplies/model/get_supplies_res.dart';
 import 'package:di360_flutter/feature/supplies/view_model/supplies_view_model.dart';
 import 'package:di360_flutter/feature/supplies/widgets/documents_card.dart';
 import 'package:di360_flutter/feature/supplies/widgets/network_image_widget.dart';
-import 'package:di360_flutter/feature/supplies/widgets/product_detail_card.dart';
+import 'package:di360_flutter/feature/supplies/widgets/product_detail_card_one.dart';
 import 'package:di360_flutter/feature/supplies/widgets/supplies_information_card.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:flutter/material.dart';
@@ -56,6 +57,35 @@ class _SuppliesDetailsViewState extends State<SuppliesDetailsView> {
       backgroundColor: AppColors.whiteColor,
       appBar: AppBar(
           backgroundColor: AppColors.whiteColor,
+          actions: [IconButton(
+              onPressed: () async {
+                await vm.getSuppliesCart(context);
+                vm.clearSelectedSuppliersAndProducts();
+                navigationService.navigateTo(RouteList.suppliesCartView);
+              },
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(Icons.shopping_cart),
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: CircleAvatar(
+                      radius: 9,
+                      backgroundColor: AppColors.primaryColor,
+                      child: Text(
+                        '${vm.suppliesCartData?.supplyCarts?.length ?? 0}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  )
+                ],
+              ),
+            ),],
           leading: IconButton(
               onPressed: () {
                 navigationService.goBack();
@@ -82,7 +112,7 @@ class _SuppliesDetailsViewState extends State<SuppliesDetailsView> {
                     ),
                   ),
                 ),
-                ProductDetailCard(suppliesDetails: suppliesDetails),
+                ProductDetailCardOne(suppliesDetails: suppliesDetails),
                 _productDetails(suppliesDetails),
                 SuppliesInformationCard(suppliesDetails: suppliesDetails),
                 DocumentsCard(suppliesDetails: suppliesDetails),
@@ -105,13 +135,14 @@ _productDetails(Supplies? suppliesDetails) {
             color: Colors.grey.withOpacity(0.2),
             spreadRadius: 1,
             blurRadius: 5,
-            offset: const Offset(0, 3), // changes position of shadow
+            offset: const Offset(0, 3), 
           ),
         ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(8.0),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
