@@ -125,7 +125,7 @@ class InputTextField extends StatelessWidget {
           obscureText: obsecureText,
           validator: validator,
           autovalidateMode: AutovalidateMode.onUserInteraction,
-          maxLength: maxLength,
+          maxLength: maxLength ?? 255,
           keyboardType: keyboardType,
           textCapitalization: textCapitalization ?? TextCapitalization.none,
           textAlign: textAlign ?? TextAlign.start,

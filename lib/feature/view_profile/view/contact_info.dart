@@ -38,6 +38,7 @@ class ContactInfo extends StatelessWidget
           InputTextField(
               controller: viewProfileVM.faxNumberController,
               hintText: "Fax Number",
+              maxLength: 30,
               title: "Fax Number"),
           /*  addVertical(10),
           InputTextField(

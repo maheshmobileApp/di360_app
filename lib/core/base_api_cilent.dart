@@ -58,11 +58,11 @@ class BaseApiClient {
   }
 
   Future<dynamic> putCall(String endPoint, {dynamic payload}) async {
-    final url = '${ApiConst.baseUrl}$endPoint';
+    final url = '${AppConfig.serverBaseUrl}$endPoint';
     final token = await LocalStorage.getStringVal(LocalStorageConst.token);
     var headersPayload = {
       'Authorization': 'Bearer $token',
-      'Content-Type': ApiConst.contentType
+      'x-client-type': 'mobile',
     };
     try {
       var respone = await client.put(url,

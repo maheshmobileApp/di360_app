@@ -87,7 +87,9 @@ class ProfessionalViewProfileScreen extends StatelessWidget
                             text: 'Save & Update',
                             height: 45,
                             onTap: () async {
-                              final needPayment = await LocalStorage.getBoolValue(LocalStorageConst.needPayment);
+                              final needPayment =
+                                  await LocalStorage.getBoolValue(
+                                      LocalStorageConst.needPayment);
                               if (needPayment) {
                                 _showPaymentPopup(context);
                                 return;
@@ -96,7 +98,8 @@ class ProfessionalViewProfileScreen extends StatelessWidget
                                 if (provider.addressController.text.isEmpty) {
                                   scaffoldMessenger("Please enter address");
                                 } else {
-                                  await provider.updateViewProfile(context);
+                                  await provider.saveProfile(context);
+                                  /* await provider.updateViewProfile(context);*/
                                   await provider.getTheViewProfileData(context);
                                 }
                               }

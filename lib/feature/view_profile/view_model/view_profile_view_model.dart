@@ -3,13 +3,16 @@ import 'dart:io';
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
 import 'package:di360_flutter/common/routes/route_list.dart';
 import 'package:di360_flutter/common/validations/validate_mixin.dart';
+import 'package:di360_flutter/core/api_constants.dart';
 import 'package:di360_flutter/core/google_places_headers.dart';
+import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/add_directors/model/get_business_type_res.dart';
 import 'package:di360_flutter/feature/add_directors/repository/add_director_repository_impl.dart';
 import 'package:di360_flutter/feature/add_directors/view_model/add_director_view_model.dart';
 import 'package:di360_flutter/feature/view_profile/model/practice_view_profile_res.dart';
 import 'package:di360_flutter/feature/view_profile/model/professional_view_profile_res.dart';
+import 'package:di360_flutter/feature/view_profile/model/save_profile_res.dart';
 import 'package:di360_flutter/feature/view_profile/model/view_profile_data.dart';
 import 'package:di360_flutter/feature/view_profile/repository/view_profile_repo_impl.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
@@ -26,6 +29,7 @@ import 'package:provider/provider.dart';
 
 class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
   final ViewProfileRepoImpl repo = ViewProfileRepoImpl();
+  final HttpService _http = HttpService();
   AddDirectorRepositoryImpl addDirectorRepositoryImpl =
       AddDirectorRepositoryImpl();
 
@@ -73,6 +77,8 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
 
   String _countryCode = '+61';
   String _number = '';
+
+  SaveProfileRes? saveProfileRes;
 
   String get countryCode => _countryCode;
   String get number => _number;
@@ -367,12 +373,16 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
       var logo = logoFile == null
           ? null
           : await addDirectorRepositoryImpl.http.uploadImage(logoFile?.path);
-      type == UserRole.professional.value
+      /*type == UserRole.professional.value
           ? await uploadProfessLogo(context, logo)
           : await uploadBussinessLogo(context, logo);
       if (id != "") {
         await updateDirectoryLogo(context, logo);
-      }
+      }*/
+
+      logo["file_type"] = "IMAGE";
+
+      await savePicture(context, logo);
       logoUrl = logo?['url'] ?? "";
       await LocalStorage.setStringVal(
           LocalStorageConst.profilePic, logo?['url'] ?? "");
@@ -433,7 +443,7 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
     notifyListeners();
   }
 
-  Future<void> updateViewProfile(BuildContext context) async {
+  /*Future<void> updateViewProfile(BuildContext context) async {
     Loaders.circularShowLoader(context);
     final phoneCode = selectedPhoneCode == "AU (+61)" ? "+61" : "+64";
     final userId = await LocalStorage.getStringVal(LocalStorageConst.userId);
@@ -580,7 +590,7 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
     }
     Loaders.circularHideLoader(context);
     notifyListeners();
-  }
+  }*/
 
   Future<void> updateTheDirectorViewProfile() async {
     final type = await LocalStorage.getStringVal(LocalStorageConst.type);
@@ -966,6 +976,67 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
     } else {
       setSelectedBusineestype(null);
     }
+  }
+
+  Future<void> saveProfile(BuildContext context) async {
+    Loaders.circularShowLoader(context);
+    final type = await LocalStorage.getStringVal(LocalStorageConst.type);
+    final endPoint = type == UserRole.professional.value
+        ? ApiConst.saveProfileProfessional
+        : ApiConst.saveProfile;
+    final variables = {
+      "name": nameController.text,
+      "phone": '$countryCode${phoneNoController.text}',
+      'professionType': selectedBusineestype,
+      "directoryBusinessTypeId": directoryBusinessTypeId,
+      "firstName": firstNameController.text,
+      "middleName": middleNameController.text,
+      "lastName": lastNameController.text,
+      "address": addressController.text,
+      "addressLineOne": addressLineOneController.text,
+      "addressLineTwo": addressLineTwoController.text,
+      "landmark": landmarkController.text,
+      "city": cityController.text,
+      "state": stateController.text,
+      "country": countryController.text,
+      "postCode": int.tryParse(zipCodeController.text),
+      if (type == UserRole.professional.value) ...{
+        "salutation": selectedSalutation,
+        "gender": selectedGender?.toLowerCase(),
+        "dateOfBirth": dateOfBirthController.text,
+        "aphraNumber": aphraNumberController.text,
+      },
+      if (type != UserRole.professional.value) ...{
+        "businessName": businessNameController.text,
+        "abnNumber": abnNumberController.text,
+        "businessEmail": businessEmailController.text,
+        "businessPhone": businessPhoneNoController.text,
+        "websiteLink": websiteUrlController.text,
+        "faxNumber": faxNumberController.text,
+      }
+    };
+    final res = await repo.saveProfile(endPoint, variables);
+    saveProfileRes = res;
+    if (saveProfileRes?.directoryId != null) {
+      scaffoldMessenger("Profile updated sucessfully");
+    } else {
+      scaffoldMessenger("Profile could not be updated. Please try again.",
+          color: Colors.red);
+    }
+
+    Loaders.circularHideLoader(context);
+    notifyListeners();
+  }
+
+  Future<void> savePicture(BuildContext context, dynamic variables) async {
+    Loaders.circularShowLoader(context);
+
+    final type = await LocalStorage.getStringVal(LocalStorageConst.type);
+    final endPoint = type == UserRole.professional.value
+        ? ApiConst.saveProfessionalPicture
+        : ApiConst.savePicture;
+    final res = await repo.savePicture(endPoint, variables);
+    if (res != null) {}
   }
 
   Future<void> clearProfileData() async {

@@ -17,8 +17,6 @@ class ApiConst {
   /*static const String staticGoogleAPIKey =
       "AIzaSyAQ6RHTkmhYqcy04ONj52cMhntKBQrIC7I";*/
 
-      
-
   static String get googleAPIKey =>
       Platform.isIOS ? _googleMapAPIKeyIOS : _googleMapAPIKeyAndroid;
 
@@ -41,4 +39,9 @@ class ApiConst {
   static String onlinePayment =
       '/api/v1/supplies-orders/checkout/online/prepare';
   static String getPaymentStatus = "";
+  static String saveProfileProfessional = '/api/v1/view-profile/professional';
+  static String saveProfile = '/api/v1/view-profile/business';
+  static String savePicture = '/api/v1/view-profile/business/image';
+  static String saveProfessionalPicture =
+      '/api/v1/view-profile/professional/image';
 }

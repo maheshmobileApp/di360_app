@@ -96,8 +96,9 @@ class ViewProfileView extends StatelessWidget with BaseContextHelpers {
                                         scaffoldMessenger(
                                             "Please enter address");
                                       } else {
-                                        await provider
-                                            .updateViewProfile(context);
+                                        await provider.saveProfile(context);
+                                        /*await provider
+                                            .updateViewProfile(context);*/
                                         await provider
                                             .getTheViewProfileData(context);
                                       }

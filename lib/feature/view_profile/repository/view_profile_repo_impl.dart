@@ -1,8 +1,11 @@
 import 'package:di360_flutter/common/constants/local_storage_const.dart';
+import 'package:di360_flutter/core/api_constants.dart';
+import 'package:di360_flutter/core/base_api_cilent.dart';
 import 'package:di360_flutter/core/http_service.dart';
 import 'package:di360_flutter/data/local_storage.dart';
 import 'package:di360_flutter/feature/view_profile/model/practice_view_profile_res.dart';
 import 'package:di360_flutter/feature/view_profile/model/professional_view_profile_res.dart';
+import 'package:di360_flutter/feature/view_profile/model/save_profile_res.dart';
 import 'package:di360_flutter/feature/view_profile/model/view_profile_data.dart';
 import 'package:di360_flutter/feature/view_profile/query/delete_account_querys.dart';
 import 'package:di360_flutter/feature/view_profile/query/directory_insert_record.dart';
@@ -19,9 +22,11 @@ import 'package:di360_flutter/feature/view_profile/query/update_record_query.dar
 import 'package:di360_flutter/feature/view_profile/query/view_profile_query.dart';
 import 'package:di360_flutter/feature/view_profile/repository/view_profile_repository.dart';
 import 'package:di360_flutter/utils/user_role_enum.dart';
+import 'package:dio/dio.dart';
 
 class ViewProfileRepoImpl extends ViewProfileRepository {
   final HttpService http = HttpService();
+  final BaseApiClient baseApi = BaseApiClient();
 
   @override
   Future<DentalSuppliersByPk?> getViewProfileData() async {
@@ -58,7 +63,7 @@ class ViewProfileRepoImpl extends ViewProfileRepository {
     return res;
   }
 
-   @override
+  @override
   Future updateDirectoryLogo(dynamic variables) async {
     final res = await http.mutation(updateDirectoryLogoQuery, variables);
     return res;
@@ -139,6 +144,25 @@ class ViewProfileRepoImpl extends ViewProfileRepository {
   @override
   Future<dynamic> directoryUpdateRecord(variables) async {
     final res = await http.mutation(directoryUpdateRecordQuery, variables);
+    return res;
+  }
+
+  @override
+  Future<SaveProfileRes> saveProfile(endPoint, variables) async {
+    final url = endPoint;
+    final res = await baseApi.putCall(url, payload: variables);
+    if (res is DioException) throw res;
+    if (res is! Map) {
+      throw const FormatException('Unexpected response while saving profile.');
+    }
+
+    return SaveProfileRes.fromJson(Map<String, dynamic>.from(res));
+  }
+
+  @override
+  Future<dynamic> savePicture(endPoint, variables) async {
+    final url = endPoint;
+    final res = await baseApi.putCall(url, payload: {'image': variables});
     return res;
   }
 }

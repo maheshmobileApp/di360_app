@@ -1,5 +1,6 @@
 import 'package:di360_flutter/feature/view_profile/model/practice_view_profile_res.dart';
 import 'package:di360_flutter/feature/view_profile/model/professional_view_profile_res.dart';
+import 'package:di360_flutter/feature/view_profile/model/save_profile_res.dart';
 import 'package:di360_flutter/feature/view_profile/model/view_profile_data.dart';
 
 abstract class ViewProfileRepository {
@@ -15,5 +16,7 @@ abstract class ViewProfileRepository {
   Future<dynamic> updateRecord(dynamic variables);
   Future<dynamic> directoryUpdateRecord(dynamic variables);
   Future<dynamic> directoryInsertRecord(dynamic variables);
-   Future<dynamic> updateDirectoryLogo(dynamic variables);
+  Future<dynamic> updateDirectoryLogo(dynamic variables);
+  Future<SaveProfileRes> saveProfile(String endPoint, dynamic variables);
+  Future<dynamic> savePicture(String endPoint, dynamic variables);
 }
