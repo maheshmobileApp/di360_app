@@ -13,9 +13,9 @@ import 'package:di360_flutter/feature/login/model_class/my_community_data_respon
 import 'package:di360_flutter/feature/login/query/login_querys.dart';
 import 'package:di360_flutter/feature/login/repository/login_repo_impl.dart';
 import 'package:di360_flutter/feature/login/model_class/login_res.dart';
-import 'package:di360_flutter/feature/login/widgets/payment_required_popup.dart';
 import 'package:di360_flutter/feature/view_profile/view_model/view_profile_view_model.dart';
 import 'package:di360_flutter/services/deep_link_service.dart';
+import 'package:di360_flutter/services/google_auth_service.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/utils/alert_diaglog.dart';
 import 'package:di360_flutter/utils/loader.dart';
@@ -118,10 +118,12 @@ class LoginViewModel extends ChangeNotifier {
           await LocalStorage.setBoolValue(LocalStorageConst.isAuth, true);
           await LocalStorage.setBoolValue(LocalStorageConst.profileCompleted,
               loginData.profileCompleted ?? false);
-          final needsPayment = loginData.payment?.initialPaymentRequired == true &&
-              loginData.payment?.amount != null &&
-              loginData.payment?.billingType != null;
-          await LocalStorage.setBoolValue(LocalStorageConst.needPayment, needsPayment);
+          final needsPayment =
+              loginData.payment?.initialPaymentRequired == true &&
+                  loginData.payment?.amount != null &&
+                  loginData.payment?.billingType != null;
+          await LocalStorage.setBoolValue(
+              LocalStorageConst.needPayment, needsPayment);
           await LocalStorage.setStringVal(LocalStorageConst.userId, userId);
 
           if (loginData.profileCompleted == true) {
@@ -326,6 +328,45 @@ class LoginViewModel extends ChangeNotifier {
           communityMembers.map((e) => e.communityId ?? '').toList();
       await LocalStorage.setStringList(
           LocalStorageConst.myCommunityIds, communityIds);
+    }
+  }
+
+  Future<void> googleSignIn(String idToken, String nonce) async {
+    final variables = {
+      "idToken": idToken,
+      "nonce": nonce,
+    };
+    print("*****$nonce");
+    final res = await repo.googleSignIn(variables);
+    if (res['message'] != null) {
+      scaffoldMessenger(res['message']);
+    } else {}
+  }
+
+  Future<String> fetchNonce() async {
+    final res = await repo.nonce({});
+    final value = res['nonce'];
+
+    if (value is! String || value.isEmpty) {
+      throw StateError('Nonce response was missing a valid nonce');
+    }
+
+    return value;
+  }
+
+  final GoogleAuthService googleAuthService = GoogleAuthService();
+
+  Future<void> handleGoogleSignIn() async {
+    await googleAuthService.signOut();
+    final nonceForAttempt = await fetchNonce();
+    final String? token = await googleAuthService.signInWithGoogle();
+
+    if (token != null) {
+      print("Token $token");
+      print('Google Sign-In Successful');
+      await googleSignIn(token, nonceForAttempt);
+    } else {
+      print('Google Sign-In Cancelled or Failed');
     }
   }
 }

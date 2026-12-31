@@ -6,12 +6,15 @@ import 'package:di360_flutter/common/validations/validate_mixin.dart';
 import 'package:di360_flutter/core/app_mixin.dart';
 import 'package:di360_flutter/feature/forgot_password/view_model/forgot_password_view_model.dart';
 import 'package:di360_flutter/feature/login/login_view_model/login_view_model.dart';
+import 'package:di360_flutter/feature/pre_login/signin_button.dart';
+import 'package:di360_flutter/services/google_auth_service.dart';
 import 'package:di360_flutter/services/navigation_services.dart';
 import 'package:di360_flutter/widgets/app_button.dart';
 import 'package:di360_flutter/widgets/input_text_feild.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
 
 class LoginScreen extends StatelessWidget
@@ -97,7 +100,18 @@ class LoginScreen extends StatelessWidget
                   text: "Login",
                 ),
               ),
-              addVertical(40),
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Text("or"),
+              ),
+              SigninButton(
+                text: 'Continue with Google',
+                img: ImageConst.googleSvg,
+                onTap: () {
+                  viewModel.handleGoogleSignIn();
+                },
+              ),
+              addVertical(20),
               richText(),
               addVertical(50),
             ],

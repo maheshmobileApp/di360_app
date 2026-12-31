@@ -443,7 +443,7 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
     notifyListeners();
   }
 
-  /*Future<void> updateViewProfile(BuildContext context) async {
+  Future<void> updateViewProfile(BuildContext context) async {
     Loaders.circularShowLoader(context);
     final phoneCode = selectedPhoneCode == "AU (+61)" ? "+61" : "+64";
     final userId = await LocalStorage.getStringVal(LocalStorageConst.userId);
@@ -590,7 +590,7 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
     }
     Loaders.circularHideLoader(context);
     notifyListeners();
-  }*/
+  }
 
   Future<void> updateTheDirectorViewProfile() async {
     final type = await LocalStorage.getStringVal(LocalStorageConst.type);
@@ -979,6 +979,9 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
   }
 
   Future<void> saveProfile(BuildContext context) async {
+    final permissionsList = await LocalStorage.getStringList(
+      LocalStorageConst.permissions,
+    );
     Loaders.circularShowLoader(context);
     final type = await LocalStorage.getStringVal(LocalStorageConst.type);
     final endPoint = type == UserRole.professional.value
@@ -1003,7 +1006,7 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
       if (type == UserRole.professional.value) ...{
         "salutation": selectedSalutation,
         "gender": selectedGender?.toLowerCase(),
-        "dateOfBirth": dateOfBirthController.text,
+        "dateOfBirth": di360_date_utils.DateFormatUtils.formatDateYear(dateOfBirthController.text),
         "aphraNumber": aphraNumberController.text,
       },
       if (type != UserRole.professional.value) ...{
@@ -1019,6 +1022,18 @@ class ViewProfileViewModel extends ChangeNotifier with ValidationMixins {
     saveProfileRes = res;
     if (saveProfileRes?.directoryId != null) {
       scaffoldMessenger("Profile updated sucessfully");
+      (saveProfileRes?.directoryCreated == false &&
+              permissionsList.contains(ModulePermission.directoryModule.value))
+          ? showAlertMessage(context,
+              'Great Job! 🎉\n\nYou’ve completed your profile. \n\nWant to continue and complete your directory for better visibility?',
+              onBack: () {
+                directorNavigationHandle(context);
+              },
+              onCancel: () => navigationService
+                  .pushNamedAndRemoveUntil(RouteList.dashBoard),
+              yes: "Yes, Let's Go",
+              no: "Maybe Later")
+          : navigationService.pushNamedAndRemoveUntil(RouteList.dashBoard);
     } else {
       scaffoldMessenger("Profile could not be updated. Please try again.",
           color: Colors.red);

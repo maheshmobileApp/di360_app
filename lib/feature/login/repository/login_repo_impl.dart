@@ -50,7 +50,7 @@ class LoginRepoImpl extends LoginRepository {
   @override
   Future<dynamic> login(dynamic _variables) async {
     final endpoint = ApiConst.login;
-    final res = await baseClient.postCall(endpoint, payload : _variables);
+    final res = await baseClient.postCall(endpoint, payload: _variables);
     return res;
   }
 
@@ -62,6 +62,20 @@ class LoginRepoImpl extends LoginRepository {
         "status": {"_eq": "APPROVED"}
       }
     });
+    return res;
+  }
+
+  @override
+  Future<dynamic> googleSignIn(variables) async {
+    final url = ApiConst.googleSignIn;
+    final res = await baseClient.postCall(url, payload: variables);
+    return res;
+  }
+
+  @override
+  Future<dynamic> nonce(variables) async {
+    final url = ApiConst.nonce;
+    final res = await baseClient.postCall(url, payload: variables);
     return res;
   }
 }

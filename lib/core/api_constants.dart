@@ -44,4 +44,6 @@ class ApiConst {
   static String savePicture = '/api/v1/view-profile/business/image';
   static String saveProfessionalPicture =
       '/api/v1/view-profile/professional/image';
+  static String googleSignIn = '/api/v1/auth/google/login';
+  static String nonce = '/api/v1/auth/google/nonce';
 }
